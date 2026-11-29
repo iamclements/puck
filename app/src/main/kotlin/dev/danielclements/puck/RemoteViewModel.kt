@@ -35,6 +35,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -199,11 +201,13 @@ class RemoteViewModel(
         dev.atvremote.protocol.Log.enabled = BuildConfig.WIRE_LOGGING
         NotificationBridge.handleCommands(::handleRemoteCommand)
         viewModelScope.launch {
-            _state.collect {
-                syncNotification(it)
-                syncKeyboardNotification(it)
+            // Only what the notification draws. Anything else changing, such as
+            // a scan finding a device, must not repost it.
+            _state.map(::notificationInputs).distinctUntilChanged().collect {
+                syncNotification(_state.value)
             }
         }
+        viewModelScope.launch { _state.collect(::syncKeyboardNotification) }
         drainTouchInput()
         AppShortcuts.sync(app, store)
         QuickTiles.sync(app, store)
@@ -225,6 +229,16 @@ class RemoteViewModel(
     }
 
     // ----------------------------------------------------- media notification
+
+    private fun notificationInputs(state: UiState): List<Any?> = listOf(
+        (state.screen as? Screen.Remote)?.device?.name,
+        state.nowPlaying,
+        state.playhead,
+        state.playheadAt,
+        state.playheadAdvancing,
+        state.volume,
+        state.capabilities?.volume,
+    )
 
     /**
      * Mirror the connection into the notification.

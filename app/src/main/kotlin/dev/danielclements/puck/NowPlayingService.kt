@@ -7,7 +7,6 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.media.MediaMetadata
 import android.media.VolumeProvider
 import android.media.session.MediaSession
@@ -41,7 +40,7 @@ class NowPlayingService : Service() {
     private var artwork: Bitmap? = null
 
     private val nothingPlaying: String get() = getString(R.string.nothing_playing)
-    private var artworkBytes = -1
+    private var artworkBytes: ByteArray? = null
 
     private var volumeProvider: VolumeProvider? = null
 
@@ -76,6 +75,7 @@ class NowPlayingService : Service() {
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
                 } else {
+                    updateArtwork(snapshot.artwork)
                     apply(snapshot)
                     notificationManager().notify(NOTIFICATION_ID, notification(snapshot))
                 }
@@ -105,15 +105,18 @@ class NowPlayingService : Service() {
         super.onDestroy()
     }
 
+    /** Decode only when the image changes, and not on the main thread. */
+    private suspend fun updateArtwork(bytes: ByteArray?) {
+        if (bytes.contentEquals(artworkBytes)) return
+        val decoded = bytes?.let { decodeArtwork(it) }
+        // Recorded afterwards, so a decode cancelled by a newer snapshot is
+        // done again rather than taken as finished.
+        artworkBytes = bytes
+        artwork = decoded
+    }
+
     /** Push the snapshot into the session, which is what the shade reads. */
     private fun apply(snapshot: NowPlayingSnapshot) {
-        if (snapshot.artwork?.size != artworkBytes) {
-            artworkBytes = snapshot.artwork?.size ?: -1
-            artwork = snapshot.artwork?.let {
-                runCatching { BitmapFactory.decodeByteArray(it, 0, it.size) }.getOrNull()
-            }
-        }
-
         val metadata = MediaMetadata.Builder()
             .putString(MediaMetadata.METADATA_KEY_TITLE, snapshot.title ?: nothingPlaying)
             .putString(MediaMetadata.METADATA_KEY_ARTIST, snapshot.artist ?: snapshot.deviceName)

@@ -109,7 +109,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
-import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
 import dev.atvremote.protocol.mrp.NowPlaying
 import dev.atvremote.protocol.mrp.PlaybackState
@@ -743,11 +742,7 @@ private fun NowPlayingHero(
     }
 
     val playing = state.nowPlaying ?: NowPlaying()
-    val artwork = remember(playing.artwork?.size) {
-        playing.artwork?.let { bytes ->
-            runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }.getOrNull()
-        }
-    }
+    val artwork = rememberArtwork(playing.artwork)
     var position by remember { mutableStateOf(state.positionNow()) }
     LaunchedEffect(state.playhead, state.playheadAt, state.playheadAdvancing) {
         position = state.positionNow()
@@ -1598,11 +1593,7 @@ private fun TextEntry(device: AppleTvDevice, state: UiState, vm: RemoteViewModel
  */
 @Composable
 private fun NowPlayingCard(state: UiState, playing: NowPlaying, vm: RemoteViewModel) {
-    val artwork = remember(playing.artwork?.size) {
-        playing.artwork?.let { bytes ->
-            runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }.getOrNull()
-        }
-    }
+    val artwork = rememberArtwork(playing.artwork)
 
     // The device reports a position now and then, so the card runs the clock
     // itself in between; the anchor it extrapolates from lives in the state.
