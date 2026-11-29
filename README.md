@@ -50,9 +50,12 @@ talking straight to your Apple TV over the LAN.
   with no Apple TV at all.
 - **App drawer** with real tvOS app icons, fetched from the App Store.
 - **Text entry** straight from your phone's keyboard, including a lock-screen
-  reply field when the TV asks for text while your phone is locked.
+  reply field when the TV asks for text while your phone is locked. On Android
+  12+ a setting can require unlocking first.
 - **Now playing** — artwork, a draggable scrubber, skips and volume, backed by
-  a full media notification and lock-screen controls.
+  a full media notification and lock-screen controls. With the app off screen
+  and nothing playing for ten minutes, Puck disconnects to save battery and
+  reconnects when you return.
 - **Home-screen widgets, Quick Settings tiles, and launcher shortcuts** — jump
   straight into a specific Apple TV without opening the app first.
   - *Room* widget: one tap opens that TV's remote.
@@ -63,7 +66,8 @@ talking straight to your Apple TV over the LAN.
 
   Specs in [`docs/WIDGET_SPEC.md`](docs/WIDGET_SPEC.md).
 - **Material You** dynamic colour on Android 12+, light and dark themes, and
-  layouts for tablets and foldables.
+  layouts for tablets and foldables. The two foldable layouts have not yet been
+  tried on a foldable, so reports are welcome.
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for how the protocol layer
 and Android app are put together — Companion Link pairing, the AirPlay/MRP
@@ -120,8 +124,9 @@ See [PRIVACY.md](PRIVACY.md) for the plain-language version of what leaves
 your device and what doesn't.
 
 - Pairing credentials are encrypted with an AES-GCM key held in the Android
-  Keystore, non-extractable on most devices. Backups are disabled, since
-  Keystore-wrapped ciphertext cannot be restored onto other hardware.
+  Keystore, non-extractable on most devices. Cloud backup and device-to-device
+  transfer are turned off, since Keystore-wrapped ciphertext cannot be restored
+  onto other hardware.
 - No analytics, no account. The app requests only the network and
   notification permissions the remote and media controls need.
 - **What leaves your network:** the app drawer looks up each app's icon

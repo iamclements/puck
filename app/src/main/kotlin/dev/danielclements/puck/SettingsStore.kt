@@ -27,6 +27,8 @@ data class AppSettings(
     val showOtherDevices: Boolean = false,
     /** Show "Apple TV 4K (3rd gen)" rather than the code, "AppleTV14,1". */
     val friendlyModelNames: Boolean = true,
+    /** Ask for the phone to be unlocked before the keyboard notification's reply. */
+    val unlockToType: Boolean = false,
 )
 
 /** User-facing preferences, separate from [CredentialStore]'s per-device data. */
@@ -50,6 +52,7 @@ class SettingsStore(context: Context) {
         padHintSeen = prefs.getBoolean(KEY_PAD_HINT_SEEN, false),
         showOtherDevices = prefs.getBoolean(KEY_SHOW_OTHERS, false),
         friendlyModelNames = prefs.getBoolean(KEY_FRIENDLY_MODELS, true),
+        unlockToType = prefs.getBoolean(KEY_UNLOCK_TO_TYPE, false),
     )
 
     fun setHaptics(enabled: Boolean) = prefs.edit().putBoolean(KEY_HAPTICS, enabled).apply()
@@ -61,6 +64,9 @@ class SettingsStore(context: Context) {
 
     fun setRemoteStyle(value: RemoteStyle) =
         prefs.edit().putString(KEY_REMOTE_STYLE, value.name).apply()
+
+    fun setUnlockToType(enabled: Boolean) =
+        prefs.edit().putBoolean(KEY_UNLOCK_TO_TYPE, enabled).apply()
 
     fun setPadHintSeen() = prefs.edit().putBoolean(KEY_PAD_HINT_SEEN, true).apply()
 
@@ -86,6 +92,7 @@ class SettingsStore(context: Context) {
         private const val KEY_CONTROLS_SIDE = "controls_side"
         private const val KEY_SHOW_OTHERS = "show_other_devices"
         private const val KEY_FRIENDLY_MODELS = "friendly_model_names"
+        private const val KEY_UNLOCK_TO_TYPE = "unlock_to_type"
         private const val KEY_PAD_HINT_SEEN = "pad_hint_seen"
         private const val KEY_PERMS_EXPLAINED = "permissions_explained"
     }

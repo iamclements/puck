@@ -57,7 +57,7 @@ val PuckFallbackLight = lightColorScheme(
     surfaceContainerHighest = Color(0xFFE1E2EA),
 )
 
-// ---- Derived tones (DESIGN_SPEC.md §2) ----
+// ---- Derived tones ----
 //
 // These don't map onto a single M3 ColorScheme role on their own — they're a
 // fixed recipe over the scheme's surfaceContainer tiers, so a dynamic (Material

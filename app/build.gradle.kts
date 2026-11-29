@@ -64,7 +64,8 @@ android {
         // The "dev" environment: a release-identical (minified) build that
         // installs beside the production app, so a build from the dev branch can
         // be tried on a phone that also has the real thing. Signed with the
-        // release key when CI has it, the debug key otherwise (forks).
+        // key in keystore.properties when there is one (in CI, the dev key), the
+        // debug key otherwise (forks).
         create("dev") {
             initWith(getByName("release"))
             applicationIdSuffix = ".dev"
@@ -147,7 +148,7 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-compose:1.9.3")
     // Foldable posture (FoldingFeature / WindowLayoutInfo) for the remote
-    // screen's Tabletop/Book layouts — DESIGN_SPEC.md §8.
+    // screen's Tabletop/Book layouts.
     implementation("androidx.window:window:1.3.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")

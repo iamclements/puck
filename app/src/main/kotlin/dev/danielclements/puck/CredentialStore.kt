@@ -66,6 +66,16 @@ class CredentialStore(context: Context) {
     }
 
     fun forget(key: String) {
+        // Otherwise the next scan lists the forgotten TV again from this note.
+        if (loadLastDevice()?.credentialKey == key) {
+            prefs.edit()
+                .remove("last-name")
+                .remove("last-address")
+                .remove("last-port")
+                .remove("last-model")
+                .remove("last-identifier")
+                .apply()
+        }
         prefs.edit().remove(key).apply()
         prefs.edit()
             .remove("meta-$key-name")

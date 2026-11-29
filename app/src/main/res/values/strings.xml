@@ -12,7 +12,7 @@
     <string name="disclaimer">Not affiliated with Apple Inc. Apple TV and AirPlay are trademarks of Apple Inc.</string>
 
     <!-- Device list -->
-    <!-- Lowercase, deliberately: the wordmark treatment (DESIGN_SPEC.md §7), not a
+    <!-- Lowercase, deliberately: the wordmark treatment, not a
          restyling of the app's own name elsewhere (app_name stays "Puck"). -->
     <string name="app_name_lower">puck</string>
     <string name="devices_subtitle">Devices on your network</string>
@@ -61,6 +61,8 @@
     <string name="settings_sensitivity_low">Low</string>
     <string name="settings_sensitivity_medium">Medium</string>
     <string name="settings_sensitivity_high">High</string>
+    <string name="settings_unlock_to_type">Unlock to type</string>
+    <string name="settings_unlock_to_type_desc">Ask for your screen lock before replying from the keyboard notification</string>
     <string name="settings_section_devices">Devices</string>
     <string name="settings_manage_devices">Manage paired devices</string>
     <string name="settings_manage_devices_desc">%1$d paired · rename or forget</string>
@@ -161,7 +163,7 @@
     <string name="skip_forward">Forward 10 seconds</string>
     <string name="skip_previous_track">Previous track</string>
     <string name="skip_next_track">Next track</string>
-    <!-- Book layout's app-grid section label (DESIGN_SPEC.md §8). -->
+    <!-- Book layout's app-grid section label. -->
     <string name="apps_label">Apps</string>
 
     <!-- Now playing -->

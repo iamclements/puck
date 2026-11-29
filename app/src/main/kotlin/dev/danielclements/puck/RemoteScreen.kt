@@ -109,7 +109,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
-import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
 import dev.atvremote.protocol.mrp.NowPlaying
 import dev.atvremote.protocol.mrp.PlaybackState
@@ -153,13 +152,16 @@ import kotlin.math.hypot
 @Composable
 fun RemoteScreen(device: AppleTvDevice, state: UiState, vm: RemoteViewModel) {
     var showApps by remember { mutableStateOf(false) }
-    // The system back button folds the app drawer away before it ever gets a
-    // chance to leave the remote itself.
+    // Back closes whatever is on top: the app drawer, then the keyboard, then
+    // the remote itself, to the same list as the header's arrow. The last
+    // handler declared is the first to be asked.
+    BackHandler { vm.disconnect() }
+    BackHandler(enabled = state.keyboardOpen) { vm.toggleKeyboard() }
     BackHandler(enabled = showApps) { showApps = false }
     // A hold has no on-screen feedback of its own, so the buzz is the only
     // signal that it registered rather than a tap.
     val feedback = rememberFeedback(state.settings.hapticsEnabled, state.settings.buttonSoundEnabled)
-    // Posture drives Book/Tabletop (DESIGN_SPEC.md §8); null on a non-foldable
+    // Posture drives Book/Tabletop; null on a non-foldable
     // device, where every mode below falls through to Phone/Landscape/Centered
     // exactly as it did before foldable support existed.
     val fold = rememberFoldingFeature()
@@ -248,7 +250,7 @@ private fun DeviceTitle(device: AppleTvDevice, state: UiState, modifier: Modifie
     }
 }
 
-/** The header row, shared by every layout mode (DESIGN_SPEC.md §6.1). */
+/** The header row, shared by every layout mode. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun RemoteHeader(
@@ -450,29 +452,7 @@ private fun PhoneRemoteContent(
                     .animateContentSize(),
                 contentAlignment = Alignment.Center,
             ) {
-                RemotePad(
-                    style = state.settings.remoteStyle,
-                    showHint = !state.settings.padHintSeen,
-                    onDismissHint = vm::dismissPadHint,
-                    modifier = Modifier.fillMaxSize(),
-                    hapticsEnabled = state.settings.hapticsEnabled,
-                    soundEnabled = state.settings.buttonSoundEnabled,
-                    sensitivity = state.settings.sensitivity.multiplier,
-                    connected = !state.reconnecting,
-                    onDirectionDown = {
-                        feedback(HapticFeedbackType.LongPress)
-                        vm.padDirectionDown(it)
-                    },
-                    onDirectionUp = { vm.padDirectionUp(it) },
-                    onSelect = {
-                        // OK commits the focused field: fold the panel with it.
-                        if (state.keyboardOpen) vm.toggleKeyboard()
-                        vm.press(Button.SELECT)
-                    },
-                    onSelectDown = { vm.selectDown() },
-                    onSelectUp = { vm.selectUp() },
-                    onTouch = { vm.touch(it) },
-                )
+                ConnectedRemotePad(state, vm, feedback, Modifier.fillMaxSize())
             }
             }
 
@@ -529,22 +509,7 @@ private fun LandscapeRemoteContent(
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 when {
                     showApps -> AppGrid(state, vm, Modifier.fillMaxSize(), columns = 4)
-                    !state.keyboardOpen -> RemotePad(
-                        style = state.settings.remoteStyle,
-                        showHint = !state.settings.padHintSeen,
-                        onDismissHint = vm::dismissPadHint,
-                        modifier = Modifier.fillMaxSize(),
-                        hapticsEnabled = state.settings.hapticsEnabled,
-                        soundEnabled = state.settings.buttonSoundEnabled,
-                        sensitivity = state.settings.sensitivity.multiplier,
-                        connected = !state.reconnecting,
-                        onDirectionDown = { feedback(HapticFeedbackType.LongPress); vm.padDirectionDown(it) },
-                        onDirectionUp = { vm.padDirectionUp(it) },
-                        onSelect = { vm.press(Button.SELECT) },
-                        onSelectDown = { vm.selectDown() },
-                        onSelectUp = { vm.selectUp() },
-                        onTouch = { vm.touch(it) },
-                    )
+                    !state.keyboardOpen -> ConnectedRemotePad(state, vm, feedback, Modifier.fillMaxSize())
                 }
             }
             if (deckOnRight) TabletopDeck(state, vm, Modifier.width(236.dp).fillMaxHeight())
@@ -554,9 +519,8 @@ private fun LandscapeRemoteContent(
 
 /**
  * Unfolded / wide: left pane is the phone remote (header, pad, deck), right
- * pane a Now Playing hero plus a 3-column app grid (DESIGN_SPEC.md §8,
- * `FoldBook.dc.html`). Not verified on a physical or emulated foldable —
- * there was none available this session; the layout and its reuse of the
+ * pane a Now Playing hero plus a 3-column app grid. Not verified on a physical
+ * or emulated foldable — there was none available; the layout and its reuse of the
  * already-gesture-tested TouchPad/Deck should be structurally sound, but
  * treat it as unverified until it's been run on real hardware.
  */
@@ -569,7 +533,7 @@ private fun BookRemoteContent(
     fold: androidx.window.layout.FoldingFeature?,
 ) {
     // The pane gap is at least the hinge's own width so nothing sits under
-    // it (DESIGN_SPEC.md §8), and never less than 40dp.
+    // it, and never less than 40dp.
     val hingeWidth = fold?.takeIf { it.isSeparating }?.bounds?.let {
         with(androidx.compose.ui.platform.LocalDensity.current) { it.width().toDp() }
     } ?: 0.dp
@@ -586,22 +550,7 @@ private fun BookRemoteContent(
             )
             Spacer(Modifier.height(14.dp))
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                RemotePad(
-                    style = state.settings.remoteStyle,
-                    showHint = !state.settings.padHintSeen,
-                    onDismissHint = vm::dismissPadHint,
-                    modifier = Modifier.fillMaxSize(),
-                    hapticsEnabled = state.settings.hapticsEnabled,
-                    soundEnabled = state.settings.buttonSoundEnabled,
-                    sensitivity = state.settings.sensitivity.multiplier,
-                    connected = !state.reconnecting,
-                    onDirectionDown = { feedback(HapticFeedbackType.LongPress); vm.padDirectionDown(it) },
-                    onDirectionUp = { vm.padDirectionUp(it) },
-                    onSelect = { vm.press(Button.SELECT) },
-                    onSelectDown = { vm.selectDown() },
-                    onSelectUp = { vm.selectUp() },
-                    onTouch = { vm.touch(it) },
-                )
+                ConnectedRemotePad(state, vm, feedback, Modifier.fillMaxSize())
             }
             Spacer(Modifier.height(14.dp))
             Deck(state, vm)
@@ -623,9 +572,8 @@ private fun BookRemoteContent(
 
 /**
  * Half-open flat on a table: header + a Now Playing hero above the hinge,
- * trackpad + a vertical deck column below it (DESIGN_SPEC.md §8,
- * `FoldTabletop.dc.html`). Same caveat as [BookRemoteContent] — unverified
- * without a physical or emulated foldable to test the actual hinge split on.
+ * trackpad + a vertical deck column below it. Same caveat as
+ * [BookRemoteContent] — unverified without a physical or emulated foldable to test the actual hinge split on.
  */
 @Composable
 private fun TabletopRemoteContent(
@@ -655,22 +603,7 @@ private fun TabletopRemoteContent(
 
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             Box(Modifier.weight(1f).fillMaxHeight()) {
-                RemotePad(
-                    style = state.settings.remoteStyle,
-                    showHint = !state.settings.padHintSeen,
-                    onDismissHint = vm::dismissPadHint,
-                    modifier = Modifier.fillMaxSize(),
-                    hapticsEnabled = state.settings.hapticsEnabled,
-                    soundEnabled = state.settings.buttonSoundEnabled,
-                    sensitivity = state.settings.sensitivity.multiplier,
-                    connected = !state.reconnecting,
-                    onDirectionDown = { feedback(HapticFeedbackType.LongPress); vm.padDirectionDown(it) },
-                    onDirectionUp = { vm.padDirectionUp(it) },
-                    onSelect = { vm.press(Button.SELECT) },
-                    onSelectDown = { vm.selectDown() },
-                    onSelectUp = { vm.selectUp() },
-                    onTouch = { vm.touch(it) },
-                )
+                ConnectedRemotePad(state, vm, feedback, Modifier.fillMaxSize())
             }
             TabletopDeck(state, vm, Modifier.width(236.dp).fillMaxHeight())
         }
@@ -696,7 +629,7 @@ private fun NowPlayingSection(
 
 /**
  * The deck: a tray holding the transport row (back/menu, play/pause with its
- * "moat" ring, home) and the volume rocker (DESIGN_SPEC.md §6.3).
+ * "moat" ring, home) and the volume rocker.
  */
 @Composable
 private fun Deck(state: UiState, vm: RemoteViewModel) {
@@ -781,7 +714,7 @@ private fun Deck(state: UiState, vm: RemoteViewModel) {
 }
 
 /**
- * The larger Now Playing surface for Book/Tabletop (DESIGN_SPEC.md §8):
+ * The larger Now Playing surface for Book/Tabletop:
  * artwork at [artworkAspect], title/caption, scrubber and skip buttons — the
  * same information as [NowPlayingCard], laid out for a pane rather than a
  * fixed-height card. Falls back to [EnableNowPlaying]'s pairing prompt the
@@ -807,11 +740,7 @@ private fun NowPlayingHero(
     }
 
     val playing = state.nowPlaying ?: NowPlaying()
-    val artwork = remember(playing.artwork?.size) {
-        playing.artwork?.let { bytes ->
-            runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }.getOrNull()
-        }
-    }
+    val artwork = rememberArtwork(playing.artwork)
     var position by remember { mutableStateOf(state.positionNow()) }
     LaunchedEffect(state.playhead, state.playheadAt, state.playheadAdvancing) {
         position = state.positionNow()
@@ -905,7 +834,7 @@ private fun NowPlayingHero(
 }
 
 /**
- * The deck turned sideways for Tabletop (DESIGN_SPEC.md §8, `FoldTabletop.dc.html`):
+ * The deck turned sideways for Tabletop:
  * play/pause on top, back/home below it, then the volume rocker — the same
  * buttons as [Deck], stacked instead of in a row.
  */
@@ -973,6 +902,39 @@ private fun TabletopDeck(state: UiState, vm: RemoteViewModel, modifier: Modifier
             up = { Icon(Icons.Default.VolumeUp, contentDescription = stringResource(R.string.volume_up), modifier = Modifier.size(24.dp)) },
         )
     }
+}
+
+/** The pad as every layout uses it, so none can drift from the others. */
+@Composable
+private fun ConnectedRemotePad(
+    state: UiState,
+    vm: RemoteViewModel,
+    feedback: (HapticFeedbackType) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    RemotePad(
+        style = state.settings.remoteStyle,
+        showHint = !state.settings.padHintSeen,
+        onDismissHint = vm::dismissPadHint,
+        modifier = modifier,
+        hapticsEnabled = state.settings.hapticsEnabled,
+        soundEnabled = state.settings.buttonSoundEnabled,
+        sensitivity = state.settings.sensitivity.multiplier,
+        connected = !state.reconnecting,
+        onDirectionDown = {
+            feedback(HapticFeedbackType.LongPress)
+            vm.padDirectionDown(it)
+        },
+        onDirectionUp = { vm.padDirectionUp(it) },
+        onSelect = {
+            // OK commits the focused field: fold the panel with it.
+            if (state.keyboardOpen) vm.toggleKeyboard()
+            vm.press(Button.SELECT)
+        },
+        onSelectDown = { vm.selectDown() },
+        onSelectUp = { vm.selectUp() },
+        onTouch = { vm.touch(it) },
+    )
 }
 
 /**
@@ -1548,7 +1510,7 @@ private fun TextEntry(device: AppleTvDevice, state: UiState, vm: RemoteViewModel
 
     LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }
 
-    // Styled per DESIGN_SPEC.md §6.5's panel (raised fill, well field with a
+    // A raised panel (well field with a
     // primary border, a primary send puck) but kept as the existing inline
     // expanding panel rather than turned into a real bottom sheet overlay —
     // that would change whether the trackpad stays mounted underneath it,
@@ -1629,11 +1591,7 @@ private fun TextEntry(device: AppleTvDevice, state: UiState, vm: RemoteViewModel
  */
 @Composable
 private fun NowPlayingCard(state: UiState, playing: NowPlaying, vm: RemoteViewModel) {
-    val artwork = remember(playing.artwork?.size) {
-        playing.artwork?.let { bytes ->
-            runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }.getOrNull()
-        }
-    }
+    val artwork = rememberArtwork(playing.artwork)
 
     // The device reports a position now and then, so the card runs the clock
     // itself in between; the anchor it extrapolates from lives in the state.
@@ -1867,7 +1825,8 @@ private fun TransportButton(
         modifier = Modifier
             .clip(CircleShape)
             .clickable(onClick = onClick)
-            .padding(10.dp)
+            // Padded out to the 48dp minimum for a touch target.
+            .padding((48.dp - size) / 2)
             .size(size),
     )
 }

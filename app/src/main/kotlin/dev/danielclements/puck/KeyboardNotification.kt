@@ -11,6 +11,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
+import android.os.Build
 
 /**
  * Prompt to type, shown while the Apple TV has a text field focused.
@@ -33,7 +34,7 @@ object KeyboardNotification {
     private const val CHANNEL_ID = "keyboard"
     private const val NOTIFICATION_ID = 2
 
-    fun show(context: Context, deviceName: String) {
+    fun show(context: Context, deviceName: String, requireUnlock: Boolean) {
         createChannel(context)
 
         val reply = PendingIntent.getBroadcast(
@@ -51,6 +52,12 @@ object KeyboardNotification {
         )
             .addRemoteInput(RemoteInput.Builder(RESULT_KEY).setLabel(context.getString(R.string.notif_type_here)).build())
             .setAllowGeneratedReplies(false)
+            .apply {
+                // Android 12 added this; the setting is only offered from there.
+                if (requireUnlock && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    setAuthenticationRequired(true)
+                }
+            }
             .build()
 
         val notification = Notification.Builder(context, CHANNEL_ID)

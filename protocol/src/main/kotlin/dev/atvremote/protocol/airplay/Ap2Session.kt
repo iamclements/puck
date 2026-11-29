@@ -154,6 +154,9 @@ class Ap2Session(
                 runCatching { conn.post("/feedback") }
                     .onFailure {
                         Log.d { "feedback failed: $it" }
+                        // The receiver drops a session that stops reporting in,
+                        // unless this is just close() having been called.
+                        if (isActive) onDisconnect?.invoke(it)
                         return@launch
                     }
             }
