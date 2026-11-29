@@ -28,9 +28,8 @@ talking straight to your Apple TV over the LAN.
 <p align="center">
   <img src="docs/screenshots/apps.png" width="30%" alt="App drawer" />
   <img src="docs/screenshots/settings.png" width="30%" alt="Settings: remote style, controls side and touchpad sensitivity" />
-  <img src="docs/screenshots/widgets.png" width="30%" alt="Home-screen widgets: Action button, Rooms, Room tile and a Room strip with Play/Pause" />
 </p>
-<p align="center"><sub>Screenshots are from an Android emulator: the built-in demo mode for the remote, apps and settings, and placeholder TVs behind the widgets. No Apple TV is being controlled.</sub></p>
+<p align="center"><sub>Screenshots are from an Android emulator: the built-in demo mode for the remote, apps and settings. No Apple TV is being controlled.</sub></p>
 
 ## Features
 
@@ -56,11 +55,9 @@ talking straight to your Apple TV over the LAN.
   a full media notification and lock-screen controls.
 - **Home-screen widgets, Quick Settings tiles, and launcher shortcuts** — jump
   straight into a specific Apple TV without opening the app first.
-  - *Room* widget: one TV, from a single tile up to a panel with Play/Pause,
-    Sleep and volume.
+  - *Room* widget: one tap opens that TV's remote.
   - *Rooms* widget: all your TVs as keys, the one you used last first. Offered
     once you have two.
-  - *Action button* widget: Play/Pause, Wake or Sleep in one tap.
   - One **Quick Settings tile per saved TV**: one TV shows one tile, three
     show three.
 

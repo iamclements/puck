@@ -10,7 +10,7 @@ import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
 
-/** Pieces shared by the three widgets' renderers. */
+/** Pieces shared by the widgets' renderers. */
 object WidgetRender {
 
     /** Id of the root view the launcher clips to its own corner radius. */
@@ -71,16 +71,6 @@ object WidgetRender {
         return PendingIntent.getActivity(context, widgetId, intent, FLAGS)
     }
 
-    fun command(context: Context, widgetId: Int, key: String, command: WidgetCommand): PendingIntent {
-        val intent = Intent(context, WidgetActionReceiver::class.java).apply {
-            putExtra(WidgetActionReceiver.EXTRA_KEY, key)
-            putExtra(WidgetActionReceiver.EXTRA_COMMAND, command.id)
-            putExtra(WidgetActionReceiver.EXTRA_WIDGET_ID, widgetId)
-        }
-        // One request code per (widget, command), so their extras never collide.
-        return PendingIntent.getBroadcast(context, widgetId * 16 + command.ordinal + 1, intent, FLAGS)
-    }
-
     private const val FLAGS = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
     // ----------------------------------------------------------- view helpers
@@ -101,71 +91,16 @@ object WidgetRender {
 
     fun RemoteViews.show(id: Int, visible: Boolean) =
         setViewVisibility(id, if (visible) View.VISIBLE else View.GONE)
-
-    /**
-     * Put the last tap's outcome in the secondary line, falling back to
-     * [normal]. A layout without these views ignores the calls, which is how
-     * the compact layouts (no secondary line) opt out.
-     *
-     * "Sent" has its own line (`w_secondary_sent`, on-surface) because the
-     * normal one only has a muted and an error colour.
-     */
-    fun RemoteViews.applyStatus(context: Context, widgetId: Int, normal: String) {
-        val state = WidgetFeedback.get(widgetId)
-        val sent = state is WidgetFeedback.State.Sent
-        show(R.id.w_secondary, !sent)
-        show(R.id.w_secondary_sent, sent)
-        alt(R.id.w_status_icon, false)
-        alt(R.id.w_secondary, false)
-        when (state) {
-            null -> {
-                show(R.id.w_progress, false); show(R.id.w_status_icon, false)
-                setTextViewText(R.id.w_secondary, normal)
-            }
-            WidgetFeedback.State.Connecting -> {
-                show(R.id.w_progress, true); show(R.id.w_status_icon, false)
-                setTextViewText(R.id.w_secondary, context.getString(R.string.widget_connecting))
-            }
-            is WidgetFeedback.State.Sent -> {
-                show(R.id.w_progress, false); show(R.id.w_status_icon, true)
-                setImageViewResource(R.id.w_status_icon, R.drawable.ic_w_check)
-                setTextViewText(
-                    R.id.w_secondary_sent,
-                    context.getString(R.string.widget_sent, context.getString(state.command.labelRes)),
-                )
-            }
-            is WidgetFeedback.State.Failed -> {
-                show(R.id.w_progress, false); show(R.id.w_status_icon, true)
-                setImageViewResource(R.id.w_status_icon, R.drawable.ic_w_alert)
-                alt(R.id.w_status_icon)
-                setTextViewText(R.id.w_secondary, context.getString(R.string.widget_cant_reach))
-                alt(R.id.w_secondary)
-            }
-        }
-    }
 }
 
 /** Re-render widgets after something they show changed. */
 object WidgetRefresh {
 
-    /** Every placed instance of all three widgets. */
+    /** Every placed instance of both widgets. */
     fun all(context: Context) {
         DeviceWidgetProvider.refreshAll(context)
         RoomsWidgetProvider.refreshAll(context)
-        ActionWidgetProvider.refreshAll(context)
         WidgetAvailability.sync(context, CredentialStore(context))
-    }
-
-    /** One instance, whichever widget it is. */
-    fun one(context: Context, widgetId: Int) {
-        val manager = AppWidgetManager.getInstance(context)
-        val provider = manager.getAppWidgetInfo(widgetId)?.provider ?: return
-        val store = CredentialStore(context)
-        when (provider.className) {
-            DeviceWidgetProvider::class.java.name -> DeviceWidgetProvider.update(context, manager, store, widgetId)
-            RoomsWidgetProvider::class.java.name -> RoomsWidgetProvider.update(context, manager, store, widgetId)
-            ActionWidgetProvider::class.java.name -> ActionWidgetProvider.update(context, manager, store, widgetId)
-        }
     }
 
     internal fun ids(context: Context, provider: Class<*>): IntArray =

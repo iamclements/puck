@@ -56,7 +56,7 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
 
-        <!-- Home-screen widgets: Room (one TV), Rooms (all TVs), Action button. -->
+        <!-- Home-screen widgets, both shortcuts to a remote: Room (one TV), Rooms (all TVs). -->
         <receiver
             android:name=".DeviceWidgetProvider"
             android:exported="false"
@@ -82,32 +82,6 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/rooms_widget_info" />
         </receiver>
-
-        <receiver
-            android:name=".ActionWidgetProvider"
-            android:exported="false"
-            android:label="@string/widget_action_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/action_widget_info" />
-        </receiver>
-
-        <!-- Widget button taps: sends the command in the background. -->
-        <receiver
-            android:name=".WidgetActionReceiver"
-            android:exported="false" />
-
-        <activity
-            android:name=".ActionWidgetConfigActivity"
-            android:exported="true"
-            android:theme="@style/Theme.Puck">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
-            </intent-filter>
-        </activity>
 
         <!--
           Exported because the system launches it on the widget host's behalf
