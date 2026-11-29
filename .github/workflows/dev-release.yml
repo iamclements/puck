@@ -21,7 +21,7 @@ jobs:
     name: Verify tag
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
       # A dev build must come from dev: a tag on a stray branch, or on main
@@ -43,26 +43,27 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0 # release notes need the previous dev tag's history
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
           distribution: temurin
           java-version: '21'
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
 
       # A tag is cheap to push by mistake; do not publish a build that fails.
       - name: Protocol and app tests
         run: ./gradlew :protocol:test :app:testDebugUnitTest
 
-      # Signed with the release key when this repo has it, so a dev build can
-      # be installed over the previous one. Without it (a fork) the build falls
-      # back to the debug key and still works.
+      # Signed with the dev environment's own key when it has one, so a dev
+      # build can be installed over the previous one. This must not be the
+      # release key (see docs/RELEASING.md). Without a key (a fork) the build
+      # falls back to the debug key and still works.
       - name: Decode signing keystore
         if: env.HAS_KEYSTORE == 'true'
         run: |

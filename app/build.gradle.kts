@@ -64,7 +64,8 @@ android {
         // The "dev" environment: a release-identical (minified) build that
         // installs beside the production app, so a build from the dev branch can
         // be tried on a phone that also has the real thing. Signed with the
-        // release key when CI has it, the debug key otherwise (forks).
+        // key in keystore.properties when there is one (in CI, the dev key), the
+        // debug key otherwise (forks).
         create("dev") {
             initWith(getByName("release"))
             applicationIdSuffix = ".dev"
