@@ -201,7 +201,7 @@ class RemoteViewModel(
     private var autoConnectAttempted = false
 
     /** Last prompt posted, so an unchanged one is not reposted on every update. */
-    private var keyboardPrompt: Pair<String, String?>? = null
+    private var keyboardPrompt: Triple<String, String?, Boolean>? = null
 
     init {
         dev.atvremote.protocol.Log.enabled = BuildConfig.WIRE_LOGGING
@@ -323,10 +323,11 @@ class RemoteViewModel(
             return
         }
 
-        val prompt = device.name to state.fieldText
+        val requireUnlock = state.settings.unlockToType
+        val prompt = Triple(device.name, state.fieldText, requireUnlock)
         if (prompt == keyboardPrompt) return
         keyboardPrompt = prompt
-        KeyboardNotification.show(getApplication(), device.name)
+        KeyboardNotification.show(getApplication(), device.name, requireUnlock)
     }
 
     // ------------------------------------------------------------- idle
@@ -443,6 +444,11 @@ class RemoteViewModel(
     fun setShowOtherDevices(enabled: Boolean) {
         settingsStore.setShowOtherDevices(enabled)
         _state.update { it.copy(settings = it.settings.copy(showOtherDevices = enabled)) }
+    }
+
+    fun setUnlockToType(enabled: Boolean) {
+        settingsStore.setUnlockToType(enabled)
+        _state.update { it.copy(settings = it.settings.copy(unlockToType = enabled)) }
     }
 
     fun dismissPadHint() {

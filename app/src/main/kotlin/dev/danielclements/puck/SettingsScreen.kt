@@ -49,6 +49,7 @@ import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.Gamepad
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Tv
@@ -114,6 +115,17 @@ fun SettingsScreen(state: UiState, vm: RemoteViewModel) {
                 checked = state.settings.buttonSoundEnabled,
                 onCheckedChange = vm::setButtonSound,
             )
+            // Android only lets a notification reply demand an unlock from 12.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                Spacer(Modifier.height(4.dp))
+                SwitchRow(
+                    icon = Icons.Default.Lock,
+                    title = stringResource(R.string.settings_unlock_to_type),
+                    subtitle = stringResource(R.string.settings_unlock_to_type_desc),
+                    checked = state.settings.unlockToType,
+                    onCheckedChange = vm::setUnlockToType,
+                )
+            }
             Spacer(Modifier.height(4.dp))
             Column(
                 modifier = Modifier
