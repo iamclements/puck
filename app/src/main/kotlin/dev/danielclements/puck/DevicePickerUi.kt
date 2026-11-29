@@ -16,7 +16,9 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.atvremote.protocol.discovery.AppleTvDevice
@@ -32,6 +34,8 @@ fun DevicePicker(
     emptyRes: Int,
     onPick: (AppleTvDevice) -> Unit,
 ) {
+    val context = LocalContext.current
+    val friendlyNames = remember { SettingsStore(context).load().friendlyModelNames }
     Column(
         Modifier
             .fillMaxSize()
@@ -54,7 +58,7 @@ fun DevicePicker(
             items(devices, key = { it.credentialKey }) { device ->
                 ListItem(
                     headlineContent = { Text(device.name) },
-                    supportingContent = { Text(device.model ?: "Apple TV") },
+                    supportingContent = { Text(AppleTvModels.label(device.model, friendlyNames)) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { onPick(device) },

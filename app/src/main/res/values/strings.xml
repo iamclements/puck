@@ -206,9 +206,10 @@
     <string name="perm_skip">Not now</string>
     <string name="settings_notifications_off">Notifications are off</string>
     <string name="settings_notifications_off_desc">Turn them on for media controls and the lock-screen keyboard.</string>
-    <string name="apple_tv">Apple TV</string>
     <string name="other_device">Other device</string>
     <string name="show_other_devices">Show other devices</string>
+    <string name="settings_friendly_models">Friendly model names</string>
+    <string name="settings_friendly_models_desc">Turn off to show model codes like AppleTV14,1</string>
     <!-- Home-screen widgets (WIDGET_SPEC.md) -->
     <string name="widget_room_label">Room</string>
     <string name="widget_room_description">One tap to open a TV\'s remote.</string>

@@ -165,9 +165,15 @@ fun DeviceListScreen(state: UiState, vm: RemoteViewModel) {
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 items(visible, key = { it.credentialKey }) { device ->
+                    // A Mac sends no model at all, so it has no name to look up.
+                    val kind = if (device.model == null && !device.isAppleTv) {
+                        stringResource(R.string.other_device)
+                    } else {
+                        AppleTvModels.label(device.model, state.settings.friendlyModelNames)
+                    }
                     DeviceRow(
                         name = device.name,
-                        subtitle = "${device.model ?: stringResource(if (device.isAppleTv) R.string.apple_tv else R.string.other_device)}  ·  ${device.address}",
+                        subtitle = "$kind  ·  ${device.address}",
                         paired = device.credentialKey in state.pairedKeys,
                         enabled = !state.busy,
                         onClick = { vm.select(device) },

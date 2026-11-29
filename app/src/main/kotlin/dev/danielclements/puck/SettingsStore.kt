@@ -25,6 +25,8 @@ data class AppSettings(
     val padHintSeen: Boolean = false,
     /** List Macs, HomePods and other non-Apple TV devices found on the network. */
     val showOtherDevices: Boolean = false,
+    /** Show "Apple TV 4K (3rd gen)" rather than the code, "AppleTV14,1". */
+    val friendlyModelNames: Boolean = true,
 )
 
 /** User-facing preferences, separate from [CredentialStore]'s per-device data. */
@@ -47,6 +49,7 @@ class SettingsStore(context: Context) {
             ?: ControlsSide.RIGHT,
         padHintSeen = prefs.getBoolean(KEY_PAD_HINT_SEEN, false),
         showOtherDevices = prefs.getBoolean(KEY_SHOW_OTHERS, false),
+        friendlyModelNames = prefs.getBoolean(KEY_FRIENDLY_MODELS, true),
     )
 
     fun setHaptics(enabled: Boolean) = prefs.edit().putBoolean(KEY_HAPTICS, enabled).apply()
@@ -64,6 +67,9 @@ class SettingsStore(context: Context) {
     fun setShowOtherDevices(enabled: Boolean) =
         prefs.edit().putBoolean(KEY_SHOW_OTHERS, enabled).apply()
 
+    fun setFriendlyModelNames(enabled: Boolean) =
+        prefs.edit().putBoolean(KEY_FRIENDLY_MODELS, enabled).apply()
+
     /** Whether the up-front "why these permissions" dialog has been shown. */
     fun permissionsExplained(): Boolean = prefs.getBoolean(KEY_PERMS_EXPLAINED, false)
 
@@ -79,6 +85,7 @@ class SettingsStore(context: Context) {
         private const val KEY_REMOTE_STYLE = "remote_style"
         private const val KEY_CONTROLS_SIDE = "controls_side"
         private const val KEY_SHOW_OTHERS = "show_other_devices"
+        private const val KEY_FRIENDLY_MODELS = "friendly_model_names"
         private const val KEY_PAD_HINT_SEEN = "pad_hint_seen"
         private const val KEY_PERMS_EXPLAINED = "permissions_explained"
     }
