@@ -153,8 +153,11 @@ import kotlin.math.hypot
 @Composable
 fun RemoteScreen(device: AppleTvDevice, state: UiState, vm: RemoteViewModel) {
     var showApps by remember { mutableStateOf(false) }
-    // The system back button folds the app drawer away before it ever gets a
-    // chance to leave the remote itself.
+    // Back closes whatever is on top: the app drawer, then the keyboard, then
+    // the remote itself, to the same list as the header's arrow. The last
+    // handler declared is the first to be asked.
+    BackHandler { vm.disconnect() }
+    BackHandler(enabled = state.keyboardOpen) { vm.toggleKeyboard() }
     BackHandler(enabled = showApps) { showApps = false }
     // A hold has no on-screen feedback of its own, so the buzz is the only
     // signal that it registered rather than a tap.
@@ -1867,7 +1870,8 @@ private fun TransportButton(
         modifier = Modifier
             .clip(CircleShape)
             .clickable(onClick = onClick)
-            .padding(10.dp)
+            // Padded out to the 48dp minimum for a touch target.
+            .padding((48.dp - size) / 2)
             .size(size),
     )
 }

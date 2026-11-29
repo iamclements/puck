@@ -144,7 +144,13 @@ fun PinEntryScreen(device: AppleTvDevice, state: UiState, vm: RemoteViewModel) {
             // accessibility — invisible but present and focused.
             BasicTextField(
                 value = pin,
-                onValueChange = { input -> pin = input.filter { it.isDigit() }.take(4) },
+                onValueChange = { input ->
+                    val next = input.filter { it.isDigit() }.take(4)
+                    // The fourth digit sends it: the code on the TV expires quickly.
+                    val completed = next.length == 4 && next != pin
+                    pin = next
+                    if (completed && !state.busy) vm.submitPin(device, next)
+                },
                 modifier = Modifier
                     .matchParentSize()
                     .alpha(0f)
