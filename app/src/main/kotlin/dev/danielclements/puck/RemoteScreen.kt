@@ -453,29 +453,7 @@ private fun PhoneRemoteContent(
                     .animateContentSize(),
                 contentAlignment = Alignment.Center,
             ) {
-                RemotePad(
-                    style = state.settings.remoteStyle,
-                    showHint = !state.settings.padHintSeen,
-                    onDismissHint = vm::dismissPadHint,
-                    modifier = Modifier.fillMaxSize(),
-                    hapticsEnabled = state.settings.hapticsEnabled,
-                    soundEnabled = state.settings.buttonSoundEnabled,
-                    sensitivity = state.settings.sensitivity.multiplier,
-                    connected = !state.reconnecting,
-                    onDirectionDown = {
-                        feedback(HapticFeedbackType.LongPress)
-                        vm.padDirectionDown(it)
-                    },
-                    onDirectionUp = { vm.padDirectionUp(it) },
-                    onSelect = {
-                        // OK commits the focused field: fold the panel with it.
-                        if (state.keyboardOpen) vm.toggleKeyboard()
-                        vm.press(Button.SELECT)
-                    },
-                    onSelectDown = { vm.selectDown() },
-                    onSelectUp = { vm.selectUp() },
-                    onTouch = { vm.touch(it) },
-                )
+                ConnectedRemotePad(state, vm, feedback, Modifier.fillMaxSize())
             }
             }
 
@@ -532,22 +510,7 @@ private fun LandscapeRemoteContent(
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 when {
                     showApps -> AppGrid(state, vm, Modifier.fillMaxSize(), columns = 4)
-                    !state.keyboardOpen -> RemotePad(
-                        style = state.settings.remoteStyle,
-                        showHint = !state.settings.padHintSeen,
-                        onDismissHint = vm::dismissPadHint,
-                        modifier = Modifier.fillMaxSize(),
-                        hapticsEnabled = state.settings.hapticsEnabled,
-                        soundEnabled = state.settings.buttonSoundEnabled,
-                        sensitivity = state.settings.sensitivity.multiplier,
-                        connected = !state.reconnecting,
-                        onDirectionDown = { feedback(HapticFeedbackType.LongPress); vm.padDirectionDown(it) },
-                        onDirectionUp = { vm.padDirectionUp(it) },
-                        onSelect = { vm.press(Button.SELECT) },
-                        onSelectDown = { vm.selectDown() },
-                        onSelectUp = { vm.selectUp() },
-                        onTouch = { vm.touch(it) },
-                    )
+                    !state.keyboardOpen -> ConnectedRemotePad(state, vm, feedback, Modifier.fillMaxSize())
                 }
             }
             if (deckOnRight) TabletopDeck(state, vm, Modifier.width(236.dp).fillMaxHeight())
@@ -589,22 +552,7 @@ private fun BookRemoteContent(
             )
             Spacer(Modifier.height(14.dp))
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                RemotePad(
-                    style = state.settings.remoteStyle,
-                    showHint = !state.settings.padHintSeen,
-                    onDismissHint = vm::dismissPadHint,
-                    modifier = Modifier.fillMaxSize(),
-                    hapticsEnabled = state.settings.hapticsEnabled,
-                    soundEnabled = state.settings.buttonSoundEnabled,
-                    sensitivity = state.settings.sensitivity.multiplier,
-                    connected = !state.reconnecting,
-                    onDirectionDown = { feedback(HapticFeedbackType.LongPress); vm.padDirectionDown(it) },
-                    onDirectionUp = { vm.padDirectionUp(it) },
-                    onSelect = { vm.press(Button.SELECT) },
-                    onSelectDown = { vm.selectDown() },
-                    onSelectUp = { vm.selectUp() },
-                    onTouch = { vm.touch(it) },
-                )
+                ConnectedRemotePad(state, vm, feedback, Modifier.fillMaxSize())
             }
             Spacer(Modifier.height(14.dp))
             Deck(state, vm)
@@ -658,22 +606,7 @@ private fun TabletopRemoteContent(
 
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             Box(Modifier.weight(1f).fillMaxHeight()) {
-                RemotePad(
-                    style = state.settings.remoteStyle,
-                    showHint = !state.settings.padHintSeen,
-                    onDismissHint = vm::dismissPadHint,
-                    modifier = Modifier.fillMaxSize(),
-                    hapticsEnabled = state.settings.hapticsEnabled,
-                    soundEnabled = state.settings.buttonSoundEnabled,
-                    sensitivity = state.settings.sensitivity.multiplier,
-                    connected = !state.reconnecting,
-                    onDirectionDown = { feedback(HapticFeedbackType.LongPress); vm.padDirectionDown(it) },
-                    onDirectionUp = { vm.padDirectionUp(it) },
-                    onSelect = { vm.press(Button.SELECT) },
-                    onSelectDown = { vm.selectDown() },
-                    onSelectUp = { vm.selectUp() },
-                    onTouch = { vm.touch(it) },
-                )
+                ConnectedRemotePad(state, vm, feedback, Modifier.fillMaxSize())
             }
             TabletopDeck(state, vm, Modifier.width(236.dp).fillMaxHeight())
         }
@@ -976,6 +909,39 @@ private fun TabletopDeck(state: UiState, vm: RemoteViewModel, modifier: Modifier
             up = { Icon(Icons.Default.VolumeUp, contentDescription = stringResource(R.string.volume_up), modifier = Modifier.size(24.dp)) },
         )
     }
+}
+
+/** The pad as every layout uses it, so none can drift from the others. */
+@Composable
+private fun ConnectedRemotePad(
+    state: UiState,
+    vm: RemoteViewModel,
+    feedback: (HapticFeedbackType) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    RemotePad(
+        style = state.settings.remoteStyle,
+        showHint = !state.settings.padHintSeen,
+        onDismissHint = vm::dismissPadHint,
+        modifier = modifier,
+        hapticsEnabled = state.settings.hapticsEnabled,
+        soundEnabled = state.settings.buttonSoundEnabled,
+        sensitivity = state.settings.sensitivity.multiplier,
+        connected = !state.reconnecting,
+        onDirectionDown = {
+            feedback(HapticFeedbackType.LongPress)
+            vm.padDirectionDown(it)
+        },
+        onDirectionUp = { vm.padDirectionUp(it) },
+        onSelect = {
+            // OK commits the focused field: fold the panel with it.
+            if (state.keyboardOpen) vm.toggleKeyboard()
+            vm.press(Button.SELECT)
+        },
+        onSelectDown = { vm.selectDown() },
+        onSelectUp = { vm.selectUp() },
+        onTouch = { vm.touch(it) },
+    )
 }
 
 /**
