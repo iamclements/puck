@@ -83,7 +83,9 @@ sources" since it isn't yet on a store.
 
 Builds named `dev-N` on the [Releases page](../../releases) are pre-release
 test builds of the `dev` branch, cut on demand. They install as a separate app,
-**Puck Dev**, next to the real one, and are not meant for everyday use.
+**Puck Dev**, next to the real one, and are not meant for everyday use. Because
+it is a separate app, pair your Apple TVs in it again; the Rooms widget appears
+once you have paired two there.
 
 ## Pairing
 

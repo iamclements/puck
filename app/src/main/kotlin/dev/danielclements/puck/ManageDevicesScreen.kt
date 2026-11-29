@@ -112,6 +112,16 @@ fun ManageDevicesScreen(state: UiState, vm: RemoteViewModel) {
                 color = scheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 8.dp),
             )
+            // The widget picker leaves Rooms out until then, without saying why.
+            if (state.managedDevices.size < WidgetAvailability.ROOMS_MIN_TVS) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(R.string.manage_devices_rooms_hint),
+                    style = PuckText.caption,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
+            }
         }
     }
 

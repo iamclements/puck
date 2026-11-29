@@ -78,6 +78,7 @@
     <string name="manage_devices_empty">No paired Apple TVs yet.</string>
     <string name="manage_devices_section">PAIRED · %1$d</string>
     <string name="manage_devices_footnote">Forgetting a TV removes its pairing keys from this phone. You\'ll need a new code to pair again.</string>
+    <string name="manage_devices_rooms_hint">Pair a second Apple TV to get the Rooms widget, which shows all your TVs.</string>
     <string name="rename_device_title">Rename %1$s</string>
     <string name="rename_device_hint">Only changes the name in Puck.</string>
     <string name="rename">Rename</string>
