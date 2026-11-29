@@ -54,8 +54,9 @@ feature branch ──PR──▶ dev ──(test the dev APK on a phone)──PR
    (`tools/check_release.py`). Then **release** waits on the `prod`
    environment (if reviewers are set), tests, builds the signed APK and AAB, and
    publishes the GitHub Release with notes generated from Conventional Commits.
-6. After release, merge `main` back into `dev` so they do not drift:
-   `git checkout dev && git merge main && git push`.
+6. After release, merge `main` back into `dev` so they do not drift. `dev` is
+   protected, so open a PR from `main` into `dev` and merge it with a merge
+   commit.
 
 ## Distribution channels
 
@@ -78,9 +79,10 @@ feature branch ──PR──▶ dev ──(test the dev APK on a phone)──PR
 - **Secrets** (repo or per environment): `ANDROID_KEYSTORE_BASE64`,
   `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
 - **Branch protection** (Settings → Branches), for `main` and `dev`: require a
-  pull request and the `Tests and lint`, `Minified build`, `commitlint` and
-  `Analyze (java-kotlin)` checks. Block force pushes to
-  `main`.
+  pull request (no approvals, so one maintainer can still merge) and the
+  `Tests and lint`, `Minified build`, `commitlint` and `Analyze (java-kotlin)`
+  checks. Block force pushes and deletion, and apply the rules to
+  administrators too. Tags are not affected.
 - Default branch can stay `main`.
 
 ## Automation that runs by itself
