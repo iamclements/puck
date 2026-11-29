@@ -271,8 +271,8 @@ class RemoteViewModel(
     /**
      * Offer the keyboard for as long as the TV is asking for text.
      *
-     * Reposted when the field's contents change so the shade reflects what has
-     * landed — which is also what clears the spinner after a direct reply.
+     * Reposted when the field's contents change, which is what clears the
+     * spinner after a direct reply.
      */
     private fun syncKeyboardNotification(state: UiState) {
         val device = (state.screen as? Screen.Remote)?.device
@@ -287,7 +287,7 @@ class RemoteViewModel(
         val prompt = device.name to state.fieldText
         if (prompt == keyboardPrompt) return
         keyboardPrompt = prompt
-        KeyboardNotification.show(getApplication(), device.name, state.fieldText)
+        KeyboardNotification.show(getApplication(), device.name)
     }
 
     private fun handleRemoteCommand(command: RemoteCommand) {
