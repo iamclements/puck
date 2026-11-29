@@ -20,6 +20,9 @@ import java.util.UUID
  */
 object Opack {
 
+    /** Far deeper than any real frame; without it nesting overflows the stack. */
+    private const val MAX_DEPTH = 64
+
     fun pack(value: Any?): ByteArray {
         val out = java.io.ByteArrayOutputStream()
         pack(value, out, mutableListOf())
@@ -139,11 +142,13 @@ object Opack {
 
     private class Decoder(val data: ByteArray) {
         var pos = 0
+        private var depth = 0
 
         fun u8(): Int = data[pos++].toInt() and 0xFF
 
         fun take(n: Int): ByteArray {
-            require(pos + n <= data.size) { "OPACK truncated: need $n at $pos of ${data.size}" }
+            // Written this way round so a huge or negative length cannot overflow.
+            require(n >= 0 && n <= data.size - pos) { "OPACK truncated: need $n at $pos of ${data.size}" }
             val b = data.copyOfRange(pos, pos + n)
             pos += n
             return b
@@ -157,6 +162,15 @@ object Opack {
         }
 
         fun decode(objects: MutableList<Any?>): Any? {
+            require(++depth <= MAX_DEPTH) { "OPACK nested too deeply" }
+            try {
+                return decodeValue(objects)
+            } finally {
+                depth--
+            }
+        }
+
+        private fun decodeValue(objects: MutableList<Any?>): Any? {
             val tag = u8()
             var addToObjects = true
             val value: Any? = when {

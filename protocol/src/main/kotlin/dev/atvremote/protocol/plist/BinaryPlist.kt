@@ -25,6 +25,9 @@ data class Uid(val value: Long) {
  */
 object BinaryPlist {
 
+    private const val MAX_OBJECTS = 100_000
+    private const val MAX_DEPTH = 64
+
     private val MAGIC = "bplist00".toByteArray(Charsets.US_ASCII)
 
     // ------------------------------------------------------------- writing
@@ -218,6 +221,10 @@ object BinaryPlist {
         val offsetSize = data[trailer + 6].toInt() and 0xFF
         val refSize = data[trailer + 7].toInt() and 0xFF
         val count = readBigEndian(data, trailer + 8, 8).toInt()
+        require(offsetSize in 1..8 && refSize in 1..8) { "bad plist integer widths" }
+        // Every object takes an entry in the offset table, so there cannot be
+        // more of them than there are bytes.
+        require(count in 0..data.size / offsetSize) { "bad plist object count: $count" }
         val rootIndex = readBigEndian(data, trailer + 16, 8).toInt()
         val tableStart = readBigEndian(data, trailer + 24, 8).toInt()
 
@@ -234,9 +241,18 @@ object BinaryPlist {
         /** Guards against a malformed archive containing a reference cycle. */
         private val visiting = HashSet<Int>()
 
+        /**
+         * Containers can refer to one object many times over, so a few bytes
+         * can describe billions of values. Both limits are far above anything
+         * a real payload needs.
+         */
+        private var decoded = 0
+
         fun obj(index: Int): Any? {
             if (index !in offsets.indices) return null
             if (!visiting.add(index)) return null
+            require(++decoded <= MAX_OBJECTS) { "plist expands to too many objects" }
+            require(visiting.size <= MAX_DEPTH) { "plist nested too deeply" }
             try {
                 return decode(offsets[index])
             } finally {
@@ -278,6 +294,7 @@ object BinaryPlist {
 
                 type == 0xA0 -> {
                     val (len, start) = sizeAndStart(pos, info)
+                    require(len in 0..(data.size - start) / refSize) { "plist array too long: $len" }
                     (0 until len).map { obj(readBigEndian(data, start + it * refSize, refSize).toInt()) }
                 }
 
@@ -304,6 +321,7 @@ object BinaryPlist {
             val intMarker = data[pos + 1].toInt() and 0xFF
             val width = 1 shl (intMarker and 0x0F)
             val len = readBigEndian(data, pos + 2, width).toInt()
+            require(len in 0..data.size) { "plist length out of range: $len" }
             return len to (pos + 2 + width)
         }
     }
