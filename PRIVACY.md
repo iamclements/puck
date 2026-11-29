@@ -51,6 +51,13 @@ Android backups are disabled in the app.
     version. It adds no account or device identifier.
   - Apple's built-in tvOS apps, such as Settings and Music, aren't looked up.
     Their icons come with Puck.
+- **Check for updates** asks GitHub's public API which versions of Puck have
+  been released. It happens **only when you tap it**, never in the background.
+  GitHub sees your IP address and that the request came from `Puck`; Puck sends
+  no information about you, your phone or your Apple TVs. If there's a newer
+  version, tapping again opens its page in your browser. Puck doesn't download
+  or install updates. The option is hidden if Google Play or an F-Droid app
+  installed Puck.
 - **Report a problem** opens a new GitHub issue in your browser, filled in with
   the Puck version, your Android version, your phone model and your Apple TV
   model codes. It doesn't include TV names, addresses or pairing data. GitHub
@@ -73,15 +80,15 @@ Android backups are disabled in the app.
 
 | Permission | Why |
 |---|---|
-| Internet, network/Wi-Fi state | Talk to your Apple TV on the local network, and download app icons from Apple |
+| Internet, network/Wi-Fi state | Talk to your Apple TV on the local network, download app icons from Apple, and check for updates when you ask |
 | Local network (Android 17+) | Lets Puck reach your Apple TV on your Wi-Fi; no location access |
 | Notifications | The now-playing media notification and the keyboard reply prompt |
 | Foreground service (media playback) | Keeps the connection to your Apple TV alive while the now-playing notification is shown |
 
 ## Third-party services
 
-Apple (for app icons) and GitHub (when you open one of the links above) are
-described under Network activity. Puck has no ad networks and no analytics
+Apple (for app icons) and GitHub (when you check for updates or open one of the
+links above) are described under Network activity. Puck has no ad networks and no analytics
 SDKs.
 
 ## Changes to this policy

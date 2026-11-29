@@ -79,7 +79,8 @@ now-playing tunnel, and the module layout.
 
 Requires **Android 8.0 (API 26)** or newer, on the same Wi-Fi network as the
 Apple TV. Installing the GitHub release needs "allow installation from unknown
-sources" since it isn't yet on a store.
+sources" since it isn't yet on a store. **Settings → Check for updates** tells
+you when there's a newer release and opens its download page.
 
 Builds named `dev-N` on the [Releases page](../../releases) are pre-release
 test builds of the `dev` branch, cut on demand. They install as a separate app,
@@ -123,10 +124,11 @@ your device and what doesn't.
   Keystore-wrapped ciphertext cannot be restored onto other hardware.
 - No analytics, no account. The app requests only the network and
   notification permissions the remote and media controls need.
-- **One request leaves your network:** the app drawer looks up each app's icon
+- **What leaves your network:** the app drawer looks up each app's icon
   against Apple's public iTunes endpoint, so Apple learns which apps are
-  installed on your TV. Everything else — the remote itself, pairing,
-  now-playing — works entirely on the LAN.
+  installed on your TV. **Check for updates** in Settings asks GitHub for the
+  latest release, only when you tap it. The remote itself, pairing and
+  now-playing work entirely on the LAN.
 
 **How the code is checked.** [CodeQL](https://github.com/iamclements/puck/actions/workflows/codeql.yml)
 analyses the Kotlin code, the Python tooling and the GitHub workflows on every

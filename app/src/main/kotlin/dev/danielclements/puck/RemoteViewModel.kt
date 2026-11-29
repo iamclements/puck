@@ -86,6 +86,7 @@ data class UiState(
     val error: String? = null,
     /** A TV that refused its saved pairing, while the user is asked what to do. */
     val rejectedPairing: AppleTvDevice? = null,
+    val update: UpdateStatus = UpdateStatus.Idle,
     val pairedKeys: Set<String> = emptySet(),
     val settings: AppSettings = AppSettings(),
     /** Every paired device, for the Manage Devices screen — unlike [devices], not tied to a live scan. */
@@ -312,10 +313,35 @@ class RemoteViewModel(
         // first time Settings is opened this session, not just after the
         // user has already visited Manage Devices once.
         refreshManagedDevices()
-        _state.update { it.copy(screen = Screen.Settings) }
+        // An answer from an earlier visit may be out of date by now.
+        _state.update {
+            it.copy(
+                screen = Screen.Settings,
+                update = if (it.update == UpdateStatus.Checking) it.update else UpdateStatus.Idle,
+            )
+        }
     }
 
     fun closeSettings() = _state.update { it.copy(screen = Screen.DeviceList) }
+
+    /** Only ever runs because the user asked: nothing checks in the background. */
+    fun checkForUpdates() {
+        if (_state.value.update == UpdateStatus.Checking) return
+        _state.update { it.copy(update = UpdateStatus.Checking) }
+        netScope.launch {
+            val result = try {
+                if (BuildConfig.BUILD_TYPE == "dev") {
+                    UpdateCheck.dev(GitHubReleases.recentTags(), BuildConfig.VERSION_CODE)
+                } else {
+                    UpdateCheck.release(GitHubReleases.latestTag(), BuildConfig.VERSION_NAME)
+                }
+            } catch (e: Exception) {
+                android.util.Log.w("atv", "update check failed", e)
+                UpdateStatus.Failed
+            }
+            _state.update { it.copy(update = result) }
+        }
+    }
 
     fun setHaptics(enabled: Boolean) {
         settingsStore.setHaptics(enabled)

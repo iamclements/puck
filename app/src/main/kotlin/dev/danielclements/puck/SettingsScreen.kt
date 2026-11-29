@@ -1,5 +1,11 @@
 package dev.danielclements.puck
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.runtime.remember
+import androidx.compose.material.icons.filled.SystemUpdate
+import android.content.Context
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.toggleable
@@ -280,6 +286,28 @@ fun SettingsScreen(state: UiState, vm: RemoteViewModel) {
                     }
                 }
             }
+            // Absent when a store installed the app, since the store updates it.
+            val offersUpdates = remember { UpdateCheck.isOfferedFor(context.installerPackage()) }
+            if (offersUpdates) {
+                val update = state.update
+                LinkRow(
+                    icon = Icons.Default.SystemUpdate,
+                    title = stringResource(R.string.settings_updates),
+                    subtitle = when (update) {
+                        UpdateStatus.Idle -> stringResource(R.string.settings_updates_desc)
+                        UpdateStatus.Checking -> stringResource(R.string.settings_updates_checking)
+                        UpdateStatus.UpToDate -> stringResource(R.string.settings_updates_current)
+                        is UpdateStatus.Available -> stringResource(R.string.settings_updates_available, update.version)
+                        UpdateStatus.Failed -> stringResource(R.string.settings_updates_failed)
+                    },
+                    // The arrow out of the app appears once a tap would leave it.
+                    trailing = if (update is UpdateStatus.Available) Icons.AutoMirrored.Filled.OpenInNew else null,
+                    // So a screen reader says the result without being asked.
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                ) {
+                    if (update is UpdateStatus.Available) open(update.url) else vm.checkForUpdates()
+                }
+            }
             LinkRow(
                 icon = Icons.Default.BugReport,
                 title = stringResource(R.string.settings_report),
@@ -319,16 +347,28 @@ fun SettingsScreen(state: UiState, vm: RemoteViewModel) {
     }
 }
 
+/** The app that installed this one, or null if Android does not say. */
+private fun Context.installerPackage(): String? = runCatching {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        packageManager.getInstallSourceInfo(packageName).installingPackageName
+    } else {
+        @Suppress("DEPRECATION")
+        packageManager.getInstallerPackageName(packageName)
+    }
+}.getOrNull()
+
 @Composable
 private fun LinkRow(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     title: String,
     subtitle: String,
+    modifier: Modifier = Modifier,
+    trailing: androidx.compose.ui.graphics.vector.ImageVector? = Icons.AutoMirrored.Filled.OpenInNew,
     onClick: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
             .background(Puck.colors.card)
@@ -342,7 +382,9 @@ private fun LinkRow(
             Text(title, style = PuckText.rowTitle, color = scheme.onSurface)
             Text(subtitle, style = PuckText.caption, color = scheme.onSurfaceVariant)
         }
-        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+        if (trailing != null) {
+            Icon(trailing, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+        }
     }
 }
 
