@@ -151,6 +151,19 @@ private fun AppRoot(vm: RemoteViewModel = viewModel()) {
             is Screen.Settings -> SettingsScreen(state, vm)
             is Screen.ManageDevices -> ManageDevicesScreen(state, vm)
         }
+        state.rejectedPairing?.let { device ->
+            AlertDialog(
+                onDismissRequest = vm::keepPairing,
+                title = { Text(stringResource(R.string.rejected_title, device.name)) },
+                text = { Text(stringResource(R.string.rejected_body)) },
+                confirmButton = {
+                    TextButton(onClick = { vm.pairAgain(device) }) { Text(stringResource(R.string.rejected_pair_again)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = vm::keepPairing) { Text(stringResource(R.string.rejected_not_now)) }
+                },
+            )
+        }
     }
 }
 
