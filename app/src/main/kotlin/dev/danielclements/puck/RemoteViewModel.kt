@@ -467,16 +467,11 @@ class RemoteViewModel(
     fun scan() {
         _state.update { it.copy(scanning = true, error = null) }
 
-        // The last device connected to appears immediately, ahead of any
-        // discovery answer — stored credentials make it tappable right away.
-        store.loadLastDevice()?.let { last ->
-            _state.update { s ->
-                if (s.devices.any { it.credentialKey == last.credentialKey }) s
-                else s.copy(
-                    devices = s.devices + last,
-                    pairedKeys = s.pairedKeys + last.credentialKey,
-                )
-            }
+        // Paired TVs appear immediately, ahead of any discovery answer —
+        // stored credentials make them tappable right away.
+        _state.update { s ->
+            val merged = mergeDevices(s.devices, savedDevices())
+            s.copy(devices = merged, pairedKeys = pairedAmong(merged))
         }
 
         viewModelScope.launch {
@@ -484,21 +479,18 @@ class RemoteViewModel(
                 .getOrDefault(emptyList())
                 .map { store.applyDisplayName(it) }
             _state.update { s ->
-                // A paired device that is asleep will not answer discovery;
-                // keep it listed rather than dropping it off the screen.
-                val last = store.loadLastDevice()
-                val merged = if (last != null && found.none { it.credentialKey == last.credentialKey }) {
-                    found + last
-                } else found
-                s.copy(
-                    scanning = false,
-                    devices = merged,
-                    pairedKeys = merged.filter { store.isPaired(it.credentialKey) }
-                        .map { it.credentialKey }.toSet(),
-                )
+                // A paired TV that is asleep, or that discovery cannot see,
+                // does not answer; keep it listed all the same.
+                val merged = mergeDevices(found, savedDevices())
+                s.copy(scanning = false, devices = merged, pairedKeys = pairedAmong(merged))
             }
         }
     }
+
+    private fun savedDevices(): List<AppleTvDevice> = store.pairedDevicesByRecency()
+
+    private fun pairedAmong(devices: List<AppleTvDevice>): Set<String> =
+        devices.filter { store.isPaired(it.credentialKey) }.map { it.credentialKey }.toSet()
 
     /** Merge a freshly resolved device into the list without duplicates. */
     private fun onDeviceResolved(rawDevice: AppleTvDevice) {
@@ -556,6 +548,8 @@ class RemoteViewModel(
             try {
                 val credentials = session.complete(pin)
                 store.save(device.credentialKey, credentials)
+                // Listed from now on, even if the first connection fails.
+                store.saveDevice(device)
                 closePairing()
                 connect(device)
             } catch (e: Exception) {
@@ -765,7 +759,13 @@ class RemoteViewModel(
         // being forgotten — an orphaned, never-cleaned-up credential for a
         // device the app no longer otherwise knows about.
         store.forgetAirPlay(device.credentialKey)
-        _state.update { it.copy(pairedKeys = it.pairedKeys - device.credentialKey, airplayPaired = false) }
+        _state.update {
+            it.copy(
+                devices = it.devices.filterNot { d -> d.credentialKey == device.credentialKey },
+                pairedKeys = it.pairedKeys - device.credentialKey,
+                airplayPaired = false,
+            )
+        }
         AppShortcuts.sync(getApplication(), store)
         QuickTiles.sync(getApplication(), store)
         // Otherwise a widget pinned to this device keeps showing it, and
