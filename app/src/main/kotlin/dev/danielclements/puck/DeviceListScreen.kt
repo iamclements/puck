@@ -1,5 +1,7 @@
 package dev.danielclements.puck
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -185,7 +187,14 @@ fun DeviceListScreen(state: UiState, vm: RemoteViewModel) {
         if (others.isNotEmpty() || state.settings.showOtherDevices) {
             Spacer(Modifier.height(8.dp))
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .toggleable(
+                        value = state.settings.showOtherDevices,
+                        role = Role.Switch,
+                        onValueChange = vm::setShowOtherDevices,
+                    )
+                    .padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -197,7 +206,7 @@ fun DeviceListScreen(state: UiState, vm: RemoteViewModel) {
                 )
                 Switch(
                     checked = state.settings.showOtherDevices,
-                    onCheckedChange = vm::setShowOtherDevices,
+                    onCheckedChange = null,
                 )
             }
         }

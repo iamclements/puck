@@ -177,7 +177,7 @@ private fun ManagedDeviceRow(
             contentDescription = stringResource(R.string.cd_rename),
             tint = scheme.onSurfaceVariant,
             modifier = Modifier
-                .size(44.dp)
+                .size(48.dp)
                 .clip(CircleShape)
                 .clickable(onClick = onRename)
                 .padding(12.dp),
@@ -187,7 +187,7 @@ private fun ManagedDeviceRow(
             contentDescription = stringResource(R.string.cd_forget),
             tint = scheme.error,
             modifier = Modifier
-                .size(44.dp)
+                .size(48.dp)
                 .clip(CircleShape)
                 .clickable(onClick = onForget)
                 .padding(12.dp),

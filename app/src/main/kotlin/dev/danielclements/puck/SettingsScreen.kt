@@ -1,5 +1,8 @@
 package dev.danielclements.puck
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -374,7 +377,7 @@ private fun SwitchRow(
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
             .background(Puck.colors.card)
-            .clickable { onCheckedChange(!checked) }
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -384,6 +387,7 @@ private fun SwitchRow(
             Text(title, style = PuckText.rowTitle, color = MaterialTheme.colorScheme.onSurface)
             Text(subtitle, style = PuckText.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        PuckSwitch(checked = checked, onCheckedChange = onCheckedChange)
+        // The row is the switch to a screen reader; this one is only for the eye and finger.
+        PuckSwitch(checked = checked, onCheckedChange = onCheckedChange, modifier = Modifier.clearAndSetSemantics {})
     }
 }

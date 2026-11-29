@@ -1974,14 +1974,19 @@ private fun AppTile(app: AppInfo, onClick: () -> Unit) {
         if (lookupId != null) artwork = AppIcons.load(context, app.name, lookupId)
     }
 
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    // Clickable as a whole, so a screen reader reads the app's name on the button.
+    Column(
+        modifier = Modifier
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(role = Role.Button, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(5f / 3f)
                 .clip(RoundedCornerShape(14.dp))
-                .background(tile)
-                .clickable(onClick = onClick),
+                .background(tile),
             contentAlignment = Alignment.Center,
         ) {
             val icon = artwork
@@ -2017,7 +2022,8 @@ private fun AppTile(app: AppInfo, onClick: () -> Unit) {
             app.name,
             style = PuckText.caption,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
+            // Two lines, or large text cuts most names short.
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
         )
