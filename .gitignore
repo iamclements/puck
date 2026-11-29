@@ -14,6 +14,9 @@ local.properties
 # OS
 .DS_Store
 
+# Private release notes and store-listing drafts
+release-planning/
+
 # commitlint (package.json exists only to pin its config dependency)
 node_modules/
 package-lock.json

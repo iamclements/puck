@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Remote silhouette: pill body with three cut-out buttons (even-odd fill).
-  DESIGN_SPEC.md §9 — also doubles as the Quick Settings tile icon
+  It also doubles as the Quick Settings tile icon
   (DeviceTileService.kt), which shares this same drawable.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"

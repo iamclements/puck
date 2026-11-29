@@ -7,14 +7,13 @@ import android.os.Bundle
 import android.widget.RemoteViews
 import dev.atvremote.protocol.discovery.AppleTvDevice
 import dev.danielclements.puck.WidgetLayout.Room
-import dev.danielclements.puck.WidgetRender.applyStatus
 import dev.danielclements.puck.WidgetRender.background
 import dev.danielclements.puck.WidgetRender.alt
 import dev.danielclements.puck.WidgetRender.show
 
 /**
- * The Room widget: one paired Apple TV, from a bare mark up to a panel with
- * Play/Pause, Sleep and volume. WIDGET_SPEC.md section 2.
+ * The Room widget: a shortcut to one paired Apple TV's remote, from a bare mark
+ * up to a card with the TV's name and model. WIDGET_SPEC.md section 2.
  *
  * The class keeps its original name so widgets placed by earlier versions stay
  * attached to it.
@@ -83,24 +82,15 @@ class DeviceWidgetProvider : AppWidgetProvider() {
         private fun layoutFor(spec: WidgetLayout.RoomSpec): Int = when (spec.layout) {
             Room.MICRO -> R.layout.widget_room_micro
             Room.TILE -> R.layout.widget_room_tile
-            Room.CARD, Room.STRIP3, Room.STRIP4 ->
-                if (spec.short) R.layout.widget_room_card_short else R.layout.widget_room_card
-            Room.PANEL -> R.layout.widget_room_panel
-            Room.PANEL_WIDE -> R.layout.widget_room_panel_wide
+            Room.CARD -> if (spec.short) R.layout.widget_room_card_short else R.layout.widget_room_card
         }
 
         private fun render(context: Context, id: Int, spec: WidgetLayout.RoomSpec, state: State): RemoteViews {
             val rv = RemoteViews(context.packageName, layoutFor(spec))
             val isTile = spec.layout == Room.TILE
             val isMicro = spec.layout == Room.MICRO
-            val hasButtons = spec.layout == Room.PANEL || spec.layout == Room.PANEL_WIDE ||
-                WidgetLayout.hasPlayPause(spec.layout)
 
             resetToDefaults(context, rv, spec)
-
-            // Buttons exist only for a TV that is there to receive them.
-            rv.show(R.id.w_play, false)
-            rv.show(R.id.w_rocker, false)
 
             when (state) {
                 is State.Ready -> {
@@ -111,20 +101,8 @@ class DeviceWidgetProvider : AppWidgetProvider() {
                     rv.setOnClickPendingIntent(WidgetRender.ROOT, open)
                     rv.setOnClickPendingIntent(R.id.w_open, open)
                     rv.setContentDescription(WidgetRender.ROOT, context.getString(R.string.widget_cd_open, device.name))
-                    rv.applyStatus(context, id, normalSecondary(context, spec, device))
-
-                    if (hasButtons) {
-                        fun wire(viewId: Int, command: WidgetCommand) {
-                            rv.setOnClickPendingIntent(viewId, WidgetRender.command(context, id, device.credentialKey, command))
-                            rv.setContentDescription(viewId, context.getString(command.descriptionRes, device.name))
-                        }
-                        wire(R.id.w_play, WidgetCommand.PLAY_PAUSE)
-                        wire(R.id.w_vol_down, WidgetCommand.VOLUME_DOWN)
-                        wire(R.id.w_vol_up, WidgetCommand.VOLUME_UP)
-                        wire(R.id.w_sleep, WidgetCommand.SLEEP)
-                        if (WidgetLayout.hasPlayPause(spec.layout)) rv.show(R.id.w_play, true)
-                        if (WidgetLayout.hasRocker(spec.layout)) rv.show(R.id.w_rocker, true)
-                    }
+                    val friendly = SettingsStore(context).load().friendlyModelNames
+                    rv.setTextViewText(R.id.w_secondary, AppleTvModels.label(device.model, friendly))
                 }
 
                 State.NotChosen -> {
@@ -143,8 +121,7 @@ class DeviceWidgetProvider : AppWidgetProvider() {
                     rv.show(R.id.w_name, !isTile)
                     rv.show(R.id.w_name_alt, isTile)
                     if (!isTile && !isMicro) rv.background(R.id.w_tile, R.drawable.w_square_dashed_56)
-                    rv.applyStatus(context, id, context.getString(R.string.widget_tap_to_set_up))
-                    rv.show(R.id.w_grid, false)
+                    rv.setTextViewText(R.id.w_secondary, context.getString(R.string.widget_tap_to_set_up))
                 }
 
                 is State.Removed -> {
@@ -159,10 +136,8 @@ class DeviceWidgetProvider : AppWidgetProvider() {
                     rv.setTextViewText(R.id.w_name, WidgetBindings.lastName(context, id) ?: context.getString(R.string.widget_room_label))
                     rv.alt(R.id.w_name)
                     if (!isTile && !isMicro) rv.background(R.id.w_tile, R.drawable.w_mark_outline_56)
-                    rv.show(R.id.w_progress, false); rv.show(R.id.w_status_icon, false)
                     rv.setTextViewText(R.id.w_secondary, context.getString(R.string.widget_no_longer_paired))
                     rv.alt(R.id.w_secondary)
-                    rv.show(R.id.w_grid, false)
                 }
             }
             return rv
@@ -193,19 +168,11 @@ class DeviceWidgetProvider : AppWidgetProvider() {
             rv.alt(R.id.w_glyph, false)
             rv.show(R.id.w_add, false)
             rv.show(R.id.w_badge, false)
-            val smallTile = spec.short || layout == Room.PANEL || layout == Room.PANEL_WIDE
-            rv.background(R.id.w_tile, if (smallTile) R.drawable.w_mark_44 else R.drawable.w_mark_56)
+            rv.background(R.id.w_tile, if (spec.short) R.drawable.w_mark_44 else R.drawable.w_mark_56)
             rv.alt(R.id.w_name, false)
             rv.show(R.id.w_name, true)
             rv.show(R.id.w_name_alt, false)
-            rv.show(R.id.w_grid, true)
+            rv.alt(R.id.w_secondary, false)
         }
-
-        /** The second line of the card, strip and panel: what the open area says it will do. */
-        private fun normalSecondary(context: Context, spec: WidgetLayout.RoomSpec, device: AppleTvDevice): String =
-            when (spec.layout) {
-                Room.PANEL, Room.PANEL_WIDE -> context.getString(R.string.widget_open_remote)
-                else -> AppleTvModels.friendly(device.model)
-            }
     }
 }

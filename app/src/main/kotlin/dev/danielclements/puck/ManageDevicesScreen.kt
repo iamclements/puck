@@ -98,6 +98,7 @@ fun ManageDevicesScreen(state: UiState, vm: RemoteViewModel) {
                 state.managedDevices.forEach { device ->
                     ManagedDeviceRow(
                         device = device,
+                        friendlyNames = state.settings.friendlyModelNames,
                         onRename = { renaming = device },
                         onForget = { forgetting = device },
                     )
@@ -111,6 +112,16 @@ fun ManageDevicesScreen(state: UiState, vm: RemoteViewModel) {
                 color = scheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 8.dp),
             )
+            // The widget picker leaves Rooms out until then, without saying why.
+            if (state.managedDevices.size < WidgetAvailability.ROOMS_MIN_TVS) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(R.string.manage_devices_rooms_hint),
+                    style = PuckText.caption,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
+            }
         }
     }
 
@@ -132,7 +143,12 @@ fun ManageDevicesScreen(state: UiState, vm: RemoteViewModel) {
 }
 
 @Composable
-private fun ManagedDeviceRow(device: AppleTvDevice, onRename: () -> Unit, onForget: () -> Unit) {
+private fun ManagedDeviceRow(
+    device: AppleTvDevice,
+    friendlyNames: Boolean,
+    onRename: () -> Unit,
+    onForget: () -> Unit,
+) {
     val scheme = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
@@ -154,14 +170,14 @@ private fun ManagedDeviceRow(device: AppleTvDevice, onRename: () -> Unit, onForg
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(device.name, style = PuckText.rowTitle, color = scheme.onSurface)
-            Text(device.model ?: "Apple TV", style = PuckText.data, color = scheme.onSurfaceVariant)
+            Text(AppleTvModels.label(device.model, friendlyNames), style = PuckText.data, color = scheme.onSurfaceVariant)
         }
         Icon(
             Icons.Default.Edit,
             contentDescription = stringResource(R.string.cd_rename),
             tint = scheme.onSurfaceVariant,
             modifier = Modifier
-                .size(44.dp)
+                .size(48.dp)
                 .clip(CircleShape)
                 .clickable(onClick = onRename)
                 .padding(12.dp),
@@ -171,7 +187,7 @@ private fun ManagedDeviceRow(device: AppleTvDevice, onRename: () -> Unit, onForg
             contentDescription = stringResource(R.string.cd_forget),
             tint = scheme.error,
             modifier = Modifier
-                .size(44.dp)
+                .size(48.dp)
                 .clip(CircleShape)
                 .clickable(onClick = onForget)
                 .padding(12.dp),

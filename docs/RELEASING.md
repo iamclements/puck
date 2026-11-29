@@ -8,12 +8,12 @@ Two environments, one branch each.
 | Trigger | **on demand**: a `dev-N` tag pushed from the tip of `dev` (`tools/tag_dev.sh`) | a `vX.Y.Z` tag on `main` |
 | Output | GitHub **pre-release** "Dev build N" with an APK, never marked Latest | GitHub **Release** with APK + AAB, optional Play upload |
 | App on the phone | **Puck Dev** (`dev.danielclements.puck.dev`) | **Puck** (`dev.danielclements.puck`) |
-| Signed with | release key (debug key on forks) | release key |
+| Signed with | a separate dev key (debug key on forks) | release key |
 | Approval | none | optional reviewer gate on the `prod` environment |
 
 The dev app has its own application id, so it installs *beside* the real one
-and never touches its pairings. Dev builds get `versionCode = CI run number`,
-so each new one upgrades the last.
+and never touches its pairings. Dev builds get `versionCode` from the tag's
+number (`dev-46` is 46), so each new one upgrades the last.
 
 ## Day to day
 
@@ -54,8 +54,9 @@ feature branch ──PR──▶ dev ──(test the dev APK on a phone)──PR
    (`tools/check_release.py`). Then **release** waits on the `prod`
    environment (if reviewers are set), tests, builds the signed APK and AAB, and
    publishes the GitHub Release with notes generated from Conventional Commits.
-6. After release, merge `main` back into `dev` so they do not drift:
-   `git checkout dev && git merge main && git push`.
+6. After release, merge `main` back into `dev` so they do not drift. `dev` is
+   protected, so open a PR from `main` into `dev` and merge it with a merge
+   commit.
 
 ## Distribution channels
 
@@ -67,7 +68,8 @@ feature branch ──PR──▶ dev ──(test the dev APK on a phone)──PR
 - **Google Play:** set the repository **variable** `PLAY_UPLOAD=true` and the
   **secret** `PLAY_SERVICE_ACCOUNT_JSON` (a Play Console service account with
   release permission). Each release then uploads the AAB to the **internal**
-  track. Promote to closed/production by hand in Play Console. Do this only
+  track. Put that secret in the `prod` environment. Promote to
+  closed/production by hand in Play Console. Do this only
   after the app has been created in Play Console and its first upload made
   manually.
 
@@ -75,12 +77,22 @@ feature branch ──PR──▶ dev ──(test the dev APK on a phone)──PR
 
 - **Environments** (Settings → Environments): `dev` and `prod`. On `prod`, add
   yourself under *Required reviewers* to approve every release.
-- **Secrets** (repo or per environment): `ANDROID_KEYSTORE_BASE64`,
-  `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
+  Under *Deployment branches and tags* choose *Selected*, and add a **tag**
+  rule: `v*` for `prod`, `dev-*` for `dev`.
+- **Secrets**, as **environment** secrets, never repository ones:
+  `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
+  `ANDROID_KEY_PASSWORD`. A repository secret can be read by any workflow
+  anyone with push access adds to any branch, which skips the `prod` approval.
+- **Two different keys.** `prod` holds the release key. `dev` holds its own:
+  it has no approval step, and anyone who can push a tag can run an edited
+  workflow there, so it must not hold anything that can sign the real app.
+- Keep a copy of the release key and its passwords somewhere off the build
+  machine. GitHub cannot show a secret again once it is saved.
 - **Branch protection** (Settings → Branches), for `main` and `dev`: require a
-  pull request and the `Tests and lint`, `Minified build`, `commitlint` and
-  `Analyze (java-kotlin)` checks. Block force pushes to
-  `main`.
+  pull request (no approvals, so one maintainer can still merge) and the
+  `Tests and lint`, `Minified build`, `commitlint` and `Analyze (java-kotlin)`
+  checks. Block force pushes and deletion, and apply the rules to
+  administrators too. Tags are not affected.
 - Default branch can stay `main`.
 
 ## Automation that runs by itself

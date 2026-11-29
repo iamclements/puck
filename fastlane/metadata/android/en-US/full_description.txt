@@ -14,11 +14,11 @@ EVERYTHING ELSE
 • App drawer with icons, to launch any app on the TV.
 • Type from your phone's keyboard, including a lock-screen reply field.
 • Now Playing with artwork, a draggable scrubber, skip and a media notification with lock-screen controls.
-• Home-screen widgets (one TV, all your TVs, or a one-tap Play/Pause, Wake or Sleep button), Quick Settings tiles and launcher shortcuts that jump straight to a specific Apple TV.
-• Material You colours, light and dark themes, and layouts for tablets and foldables.
+• Home-screen widgets that open a TV's remote (one TV, or all your TVs), Quick Settings tiles and launcher shortcuts that jump straight to a specific Apple TV.
+• Material You colours, light and dark themes, and layouts for phones and tablets.
 
 PRIVATE BY DESIGN
-Puck stores pairing credentials encrypted on your phone and sends nothing to any server. The one network request that leaves your Wi-Fi is the app drawer looking up app icons from Apple's public iTunes Search API.
+Puck stores pairing credentials encrypted on your phone. It has no server of its own and collects nothing. To show icons in the app drawer, it looks up your TV's apps with Apple's public iTunes Search API, so Apple can see which apps are installed. If you installed Puck without an app store, Check for updates asks GitHub for the latest version, only when you tap it. Links you choose to open go to your browser. Remote control stays on your Wi-Fi.
 
 Open source under the Apache 2.0 licence: https://github.com/iamclements/puck
 

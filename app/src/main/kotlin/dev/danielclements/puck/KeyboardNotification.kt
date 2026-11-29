@@ -11,6 +11,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
+import android.os.Build
 
 /**
  * Prompt to type, shown while the Apple TV has a text field focused.
@@ -19,6 +20,11 @@ import android.graphics.drawable.Icon
  * text, and Android's direct reply is the closer match to that than merely
  * opening the app would be: the text is typed and sent from the shade, without
  * unlocking or switching away from whatever is on screen.
+ *
+ * It never repeats what is already in the TV's field. That can be an email
+ * address or a search, and a notification can be read on a locked phone.
+ * Marking it private would not be enough: a phone set to show all lock-screen
+ * content shows private notifications too.
  */
 object KeyboardNotification {
 
@@ -28,7 +34,7 @@ object KeyboardNotification {
     private const val CHANNEL_ID = "keyboard"
     private const val NOTIFICATION_ID = 2
 
-    fun show(context: Context, deviceName: String, existing: String?) {
+    fun show(context: Context, deviceName: String, requireUnlock: Boolean) {
         createChannel(context)
 
         val reply = PendingIntent.getBroadcast(
@@ -46,14 +52,18 @@ object KeyboardNotification {
         )
             .addRemoteInput(RemoteInput.Builder(RESULT_KEY).setLabel(context.getString(R.string.notif_type_here)).build())
             .setAllowGeneratedReplies(false)
+            .apply {
+                // Android 12 added this; the setting is only offered from there.
+                if (requireUnlock && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    setAuthenticationRequired(true)
+                }
+            }
             .build()
 
         val notification = Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_keyboard)
             .setContentTitle(context.getString(R.string.notif_type_title, deviceName))
-            .setContentText(
-                existing?.takeIf { it.isNotEmpty() } ?: context.getString(R.string.notif_type_body)
-            )
+            .setContentText(context.getString(R.string.notif_type_body))
             .setContentIntent(openApp(context))
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             // Dismissing it by hand should not fight the focus state on the TV,

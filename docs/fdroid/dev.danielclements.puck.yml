@@ -21,8 +21,9 @@ Changelog: https://github.com/iamclements/puck/releases
 
 # The Apple TV never sends app artwork for its app drawer, so the drawer
 # looks each bundle id up against Apple's public iTunes Search API — the
-# only network request this app makes beyond the LAN traffic to the Apple TV
-# itself. See PRIVACY.md and the README's Security section for the full
+# only request an F-Droid install makes on its own beyond the LAN traffic to
+# the Apple TV itself (the GitHub update check is hidden when F-Droid did the
+# installing). See PRIVACY.md and the README's Security section for the full
 # accounting. Flagged here per F-Droid's inclusion policy on apps that talk
 # to a non-free network service, even an unauthenticated public one.
 AntiFeatures:
@@ -43,8 +44,8 @@ Description: |-
     * Text entry from your phone's keyboard, with a lock-screen reply prompt
     * Now Playing: artwork, scrubber, skip, volume
     * Media notification with full transport controls
-    * Home-screen widgets (one TV, all your TVs, or a one-tap Play/Pause,
-      Wake or Sleep button) and a Quick Settings tile for each saved Apple TV
+    * Home-screen widgets that open a TV's remote (one TV, or all your TVs)
+      and a Quick Settings tile for each saved Apple TV
     * Material You dynamic colour on Android 12+
 
     Not affiliated with, authorized by, or endorsed by Apple Inc. "Apple",
@@ -55,9 +56,9 @@ RepoType: git
 Repo: https://github.com/iamclements/puck.git
 
 Builds:
-  - versionName: '1.5.0'
-    versionCode: 8
-    commit: v1.5.0
+  - versionName: '1.6.0'
+    versionCode: 9
+    commit: v1.6.0
     subdir: app
     gradle:
       - yes
@@ -65,5 +66,5 @@ Builds:
 AutoUpdateMode: Version
 # Release tags only; dev pre-releases are tagged dev-N and must not be built.
 UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
-CurrentVersion: '1.5.0'
-CurrentVersionCode: 8
+CurrentVersion: '1.6.0'
+CurrentVersionCode: 9

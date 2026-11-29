@@ -37,6 +37,7 @@ hap/Tlv8.kt             TLV8 records used by the pairing handshakes
 hap/HapPairing.kt       Transport-agnostic pair-setup and pair-verify
 crypto/Srp.kt           SRP-6a client (3072-bit group, SHA-512)
 crypto/Primitives.kt    HKDF, Ed25519, X25519, ChaCha20-Poly1305
+discovery/              Device model, and asking a known address directly
 plist/BinaryPlist.kt    bplist00 reader/writer with UID support
 companion/              Framing, session, commands, RTI text input
 airplay/                HAP channels, AP2 session, MRP data stream
@@ -46,18 +47,46 @@ mrp/                    Protobuf wire codec and now-playing model
 The Android module has grown its own moving parts:
 
 ```
-RemoteScreen.kt         D-pad, trackpad, transport, app drawer, now-playing card
-RemoteViewModel.kt      Connection ownership, reconnection, UI state
-CredentialStore.kt      Per-device registry: credentials plus connection metadata
-NowPlayingService.kt    Foreground service holding the MediaSession
-NotificationBridge.kt   Handoff between the view model and the notifications
-KeyboardNotification.kt Direct-reply prompt when the TV asks for text
-AppIcons.kt             App Store artwork lookup and disk cache
-SystemAppIcons.kt       Bundled artwork for Apple's own apps
-AppShortcuts.kt         Launcher shortcuts for the two most recent devices
-DeviceWidgetProvider.kt Home-screen widget, one instance per pinned device
-DeviceTileService.kt    The two Quick Settings tiles
-PuckTheme.kt            Material You dynamic color, with a static fallback
+Screens
+  MainActivity.kt           Single activity; volume keys, permissions, foreground state
+  DeviceListScreen.kt       Discovery list, add by IP
+  PinEntryScreen.kt         Pairing code entry
+  RemoteScreen.kt           Trackpad, D-pad, transport, app drawer, now-playing card
+  VirtualTrackpad.kt        Turns a drag into the TV's touch samples
+  FoldLayout.kt             Which remote layout fits the window and fold posture
+  SettingsScreen.kt         Preferences and about
+  ManageDevicesScreen.kt    Rename and forget
+  Puck*.kt                  Theme (Material You, with a fallback), type and components
+
+Connection
+  RemoteViewModel.kt        UI state, pairing and commands
+  ConnectionLink.kt         The live connection: command order, one reconnect, cancel
+  ConnectionRecovery.kt     Rediscovery, and what a failure means to the user
+  IdlePolicy.kt             When an unused connection is closed
+  NsdDiscovery.kt           mDNS discovery
+  DeviceList.kt             Merging discovered and saved TVs
+  LocalNetwork.kt           Keeps TV traffic on Wi-Fi when the default network is not
+
+Storage
+  CredentialStore.kt        Per-device registry: credentials plus connection metadata
+  SecureStore.kt            Keystore-backed encryption for the credentials
+  SettingsStore.kt          Preferences
+
+Outside the app window
+  NowPlayingService.kt      Foreground service holding the MediaSession
+  NotificationBridge.kt     Handoff between the view model and the notifications
+  KeyboardNotification.kt   Direct-reply prompt when the TV asks for text
+  AppShortcuts.kt           Launcher shortcuts for the two most recent devices
+  *Widget*.kt               The Room and Rooms home-screen widgets
+  DeviceTileService.kt      Up to eight Quick Settings tiles, one per paired TV
+  QuickTiles.kt             Offers only as many tile slots as there are TVs
+
+Other
+  AppIcons.kt               App Store artwork lookup and disk cache
+  SystemAppIcons.kt         Bundled artwork for Apple's own apps
+  Artwork.kt                Decodes now-playing artwork off the main thread
+  UpdateCheck.kt            Compares this build with GitHub's releases
+  ReportProblem.kt          The pre-filled issue behind Report a problem
 ```
 
 ## Correctness
@@ -167,6 +196,11 @@ starting a foreground service from the background, so waiting for playback
 would mean the notification could never appear unless the app happened to be
 open.
 
+**An unused connection is let go.** AirPlay needs a request every two seconds,
+which is not worth paying for nothing. With the app off screen, nothing playing
+and no text field waiting for ten minutes, both connections close and the
+notification goes. Returning to the app reconnects.
+
 **Its lifetime is the app's.** Swiping the app off the recents list clears the
 view model, which closes the connections and takes the notification with it.
 Surviving that would mean moving connection ownership into the service.
@@ -225,3 +259,8 @@ this:
 
 Commands transparently reconnect and retry once, so a dropped connection
 surfaces as a brief pause rather than an error.
+
+`ConnectionLink` is what keeps this orderly. Commands run one at a time in the
+order they were sent, so a button release cannot overtake its press; several
+failing together cause one reconnect; and leaving the remote cancels whatever
+is still connecting, closing it if it finishes anyway.

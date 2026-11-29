@@ -39,12 +39,12 @@ class NotificationBridgeTest {
         assertNull(NotificationBridge.snapshot.value)
     }
 
-    @Test fun snapshotsCompareArtworkBySizeOnly() {
+    @Test fun snapshotsCompareArtworkByContent() {
         val a = snapshot(artwork = ByteArray(4) { 1 })
-        val b = snapshot(artwork = ByteArray(4) { 2 })
-        assertEquals(a, b)
-        assertEquals(a.hashCode(), b.hashCode())
-        assertTrue(a != snapshot(artwork = ByteArray(5)))
+        assertEquals(a, snapshot(artwork = ByteArray(4) { 1 }))
+        assertEquals(a.hashCode(), snapshot(artwork = ByteArray(4) { 1 }).hashCode())
+        // A different image of the same size must still redraw.
+        assertTrue(a != snapshot(artwork = ByteArray(4) { 2 }))
     }
 
     @Test fun movedPlayheadIsADifferentSnapshot() {

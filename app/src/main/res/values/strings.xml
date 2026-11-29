@@ -12,7 +12,7 @@
     <string name="disclaimer">Not affiliated with Apple Inc. Apple TV and AirPlay are trademarks of Apple Inc.</string>
 
     <!-- Device list -->
-    <!-- Lowercase, deliberately: the wordmark treatment (DESIGN_SPEC.md §7), not a
+    <!-- Lowercase, deliberately: the wordmark treatment, not a
          restyling of the app's own name elsewhere (app_name stays "Puck"). -->
     <string name="app_name_lower">puck</string>
     <string name="devices_subtitle">Devices on your network</string>
@@ -61,11 +61,19 @@
     <string name="settings_sensitivity_low">Low</string>
     <string name="settings_sensitivity_medium">Medium</string>
     <string name="settings_sensitivity_high">High</string>
+    <string name="settings_unlock_to_type">Unlock to type</string>
+    <string name="settings_unlock_to_type_desc">Ask for your screen lock before replying from the keyboard notification</string>
     <string name="settings_section_devices">Devices</string>
     <string name="settings_manage_devices">Manage paired devices</string>
     <string name="settings_manage_devices_desc">%1$d paired · rename or forget</string>
     <string name="settings_footer">Puck %1$s · open source</string>
     <string name="settings_section_about">About</string>
+    <string name="settings_updates">Check for updates</string>
+    <string name="settings_updates_desc">Asks GitHub for a newer version</string>
+    <string name="settings_updates_checking">Checking…</string>
+    <string name="settings_updates_current">You\'re up to date</string>
+    <string name="settings_updates_available">%1$s is available. Tap to open the download page.</string>
+    <string name="settings_updates_failed">Couldn\'t check. Check your internet connection and tap to try again.</string>
     <string name="settings_report">Report a problem</string>
     <string name="settings_report_desc">Opens a pre-filled GitHub issue</string>
     <string name="settings_privacy">Privacy policy</string>
@@ -78,6 +86,7 @@
     <string name="manage_devices_empty">No paired Apple TVs yet.</string>
     <string name="manage_devices_section">PAIRED · %1$d</string>
     <string name="manage_devices_footnote">Forgetting a TV removes its pairing keys from this phone. You\'ll need a new code to pair again.</string>
+    <string name="manage_devices_rooms_hint">Pair a second Apple TV to get the Rooms widget, which shows all your TVs.</string>
     <string name="rename_device_title">Rename %1$s</string>
     <string name="rename_device_hint">Only changes the name in Puck.</string>
     <string name="rename">Rename</string>
@@ -154,7 +163,7 @@
     <string name="skip_forward">Forward 10 seconds</string>
     <string name="skip_previous_track">Previous track</string>
     <string name="skip_next_track">Next track</string>
-    <!-- Book layout's app-grid section label (DESIGN_SPEC.md §8). -->
+    <!-- Book layout's app-grid section label. -->
     <string name="apps_label">Apps</string>
 
     <!-- Now playing -->
@@ -180,13 +189,24 @@
 
     <!-- Errors -->
     <string name="err_lost_connection">Lost connection to the Apple TV. Check it is awake and on the same network. If you use a VPN, allow local network access.</string>
-    <string name="err_generic">Something went wrong</string>
-    <string name="err_pairing_start">Could not start pairing: %1$s</string>
-    <string name="err_pairing_failed">Pairing failed</string>
-    <string name="err_airplay_pairing_failed">AirPlay pairing failed</string>
-    <string name="err_airplay_pairing_start">Could not start AirPlay pairing: %1$s</string>
-    <string name="err_stale_pairing">Pairing was removed on the Apple TV — pair again.</string>
-    <string name="err_connect">Could not connect: %1$s</string>
+    <string name="err_generic">Something went wrong. Try again. If it keeps happening, use Report a problem in Settings.</string>
+    <string name="err_pairing_failed">Pairing didn\'t work. Check the code on your Apple TV and try again.</string>
+    <string name="err_airplay_pairing_failed">AirPlay pairing didn\'t work. Check the code on your Apple TV and try again.</string>
+    <string name="err_airplay_pairing_start">Couldn\'t start AirPlay pairing. Check the Apple TV is awake, then try again.</string>
+    <string name="err_connect">Couldn\'t connect. Check the Apple TV is awake and on the same network, then try again.</string>
+    <string name="err_wrong_device">A different device answered, so Puck didn\'t connect. Your pairing is still saved. Check the Apple TV is awake, then try again.</string>
+    <string name="err_pairing_rejected">The Apple TV didn\'t accept the saved pairing. Select it in the list to pair again.</string>
+    <string name="err_wrong_pin">That code didn\'t match. Try again with the new code on your Apple TV.</string>
+    <string name="err_pairing_busy">The Apple TV is busy. Wait a minute, then try again.</string>
+    <string name="err_pairing_max_tries">Too many wrong codes. Restart the Apple TV, then try again.</string>
+    <string name="err_pairing_max_peers">The Apple TV can\'t save another remote. Remove one in its Remotes and Devices settings, then try again.</string>
+    <string name="err_pairing_unavailable">The Apple TV isn\'t accepting new pairings. Restart it, then try again.</string>
+    <string name="err_no_answer">The Apple TV didn\'t answer. It may be asleep. Wake it, then try again.</string>
+    <string name="err_unreachable">Couldn\'t reach the Apple TV. Check it is awake and on the same network as your phone.</string>
+    <string name="rejected_title">%1$s didn\'t accept this pairing</string>
+    <string name="rejected_body">This usually means Puck was removed in the Apple TV\'s Remotes and Devices settings. Your saved pairing is kept unless you pair again.</string>
+    <string name="rejected_pair_again">Pair again</string>
+    <string name="rejected_not_now">Not now</string>
     <string name="err_no_field">No text field is focused on the Apple TV.</string>
     <string name="wake_failed">Couldn\'t wake the Apple TV</string>
 
@@ -206,50 +226,24 @@
     <string name="perm_skip">Not now</string>
     <string name="settings_notifications_off">Notifications are off</string>
     <string name="settings_notifications_off_desc">Turn them on for media controls and the lock-screen keyboard.</string>
-    <string name="apple_tv">Apple TV</string>
     <string name="other_device">Other device</string>
     <string name="show_other_devices">Show other devices</string>
+    <string name="settings_friendly_models">Friendly model names</string>
+    <string name="settings_friendly_models_desc">Turn off to show model codes like AppleTV14,1</string>
     <!-- Home-screen widgets (WIDGET_SPEC.md) -->
     <string name="widget_room_label">Room</string>
-    <string name="widget_room_description">Open a TV\'s remote. Wider sizes add Play/Pause and volume.</string>
+    <string name="widget_room_description">One tap to open a TV\'s remote.</string>
     <string name="widget_rooms_label">Rooms</string>
     <string name="widget_rooms_description">All your TVs. Tap a room to open its remote.</string>
-    <string name="widget_action_label">Action button</string>
-    <string name="widget_action_description">One tap to play or pause, wake or sleep a TV.</string>
     <string name="widget_preview_name">Your TV</string>
-    <string name="widget_preview_model">Apple TV 4K</string>
     <string name="widget_choose_tv">Choose TV</string>
     <string name="widget_choose_a_tv">Choose a TV</string>
     <string name="widget_tap_to_set_up">Tap to set up</string>
     <string name="widget_no_longer_paired">No longer paired</string>
-    <string name="widget_open_remote">Open remote</string>
-    <string name="widget_set_up">Set up</string>
-    <string name="widget_connecting">Connecting…</string>
-    <string name="widget_sent">Sent · %1$s</string>
-    <string name="widget_cant_reach">Can\'t reach this TV</string>
     <string name="widget_rooms_add">Add TV</string>
     <string name="widget_rooms_none">No TVs yet</string>
     <string name="widget_rooms_none_hint">Tap to pair one in Puck</string>
-    <string name="widget_pick_action_title">What should this button do?</string>
-    <string name="widget_pick_tv_title">Choose a TV for this widget</string>
-    <string name="widget_action_play_pause">Play / Pause</string>
-    <string name="widget_action_wake">Wake</string>
-    <string name="widget_action_sleep">Sleep</string>
-    <string name="widget_action_wake_desc">Wake the TV from sleep</string>
-    <string name="widget_action_sleep_desc">Put the TV to sleep</string>
-    <string name="widget_action_play_pause_desc">Toggle playback</string>
-    <string name="widget_cmd_play_pause">Play/Pause</string>
-    <string name="widget_cmd_volume_up">Volume up</string>
-    <string name="widget_cmd_volume_down">Volume down</string>
-    <string name="widget_cmd_wake">Wake</string>
-    <string name="widget_cmd_sleep">Sleep</string>
     <string name="widget_cd_open">Open %1$s remote</string>
-    <string name="widget_cd_play_pause">Play or pause %1$s</string>
-    <string name="widget_cd_volume_up">Volume up, %1$s</string>
-    <string name="widget_cd_volume_down">Volume down, %1$s</string>
-    <string name="widget_cd_sleep">Put %1$s to sleep</string>
-    <string name="widget_cd_wake">Wake %1$s</string>
     <string name="widget_cd_pair">Pair another TV</string>
     <string name="widget_room_cd_micro">Puck remote</string>
-    <string name="widget_on_room">on %1$s</string>
 </resources>

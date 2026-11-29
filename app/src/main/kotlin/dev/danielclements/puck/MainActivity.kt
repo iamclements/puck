@@ -79,6 +79,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        vm.setForeground(true)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        vm.setForeground(false)
+    }
+
     /**
      * While the remote is on screen and the TV can route volume, the phone's
      * volume keys drive the TV's volume instead of the phone's. Key repeats
@@ -150,6 +160,19 @@ private fun AppRoot(vm: RemoteViewModel = viewModel()) {
             is Screen.Remote -> RemoteScreen(screen.device, state, vm)
             is Screen.Settings -> SettingsScreen(state, vm)
             is Screen.ManageDevices -> ManageDevicesScreen(state, vm)
+        }
+        state.rejectedPairing?.let { device ->
+            AlertDialog(
+                onDismissRequest = vm::keepPairing,
+                title = { Text(stringResource(R.string.rejected_title, device.name)) },
+                text = { Text(stringResource(R.string.rejected_body)) },
+                confirmButton = {
+                    TextButton(onClick = { vm.pairAgain(device) }) { Text(stringResource(R.string.rejected_pair_again)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = vm::keepPairing) { Text(stringResource(R.string.rejected_not_now)) }
+                },
+            )
         }
     }
 }

@@ -28,7 +28,7 @@ talking straight to your Apple TV over the LAN.
 <p align="center">
   <img src="docs/screenshots/apps.png" width="30%" alt="App drawer" />
   <img src="docs/screenshots/settings.png" width="30%" alt="Settings: remote style, controls side and touchpad sensitivity" />
-  <img src="docs/screenshots/widgets.png" width="30%" alt="Home-screen widgets: Action button, Rooms, Room tile and a Room strip with Play/Pause" />
+  <img src="docs/screenshots/widgets.png" width="30%" alt="Home screen with the Rooms widget showing four Apple TVs, and Room widgets for Den and Bedroom" />
 </p>
 <p align="center"><sub>Screenshots are from an Android emulator: the built-in demo mode for the remote, apps and settings, and placeholder TVs behind the widgets. No Apple TV is being controlled.</sub></p>
 
@@ -51,22 +51,24 @@ talking straight to your Apple TV over the LAN.
   with no Apple TV at all.
 - **App drawer** with real tvOS app icons, fetched from the App Store.
 - **Text entry** straight from your phone's keyboard, including a lock-screen
-  reply field when the TV asks for text while your phone is locked.
+  reply field when the TV asks for text while your phone is locked. On Android
+  12+ a setting can require unlocking first.
 - **Now playing** — artwork, a draggable scrubber, skips and volume, backed by
-  a full media notification and lock-screen controls.
+  a full media notification and lock-screen controls. With the app off screen
+  and nothing playing for ten minutes, Puck disconnects to save battery and
+  reconnects when you return.
 - **Home-screen widgets, Quick Settings tiles, and launcher shortcuts** — jump
   straight into a specific Apple TV without opening the app first.
-  - *Room* widget: one TV, from a single tile up to a panel with Play/Pause,
-    Sleep and volume.
+  - *Room* widget: one tap opens that TV's remote.
   - *Rooms* widget: all your TVs as keys, the one you used last first. Offered
     once you have two.
-  - *Action button* widget: Play/Pause, Wake or Sleep in one tap.
   - One **Quick Settings tile per saved TV**: one TV shows one tile, three
     show three.
 
   Specs in [`docs/WIDGET_SPEC.md`](docs/WIDGET_SPEC.md).
 - **Material You** dynamic colour on Android 12+, light and dark themes, and
-  layouts for tablets and foldables.
+  layouts for tablets and foldables. The two foldable layouts have not yet been
+  tried on a foldable, so reports are welcome.
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for how the protocol layer
 and Android app are put together — Companion Link pairing, the AirPlay/MRP
@@ -82,11 +84,14 @@ now-playing tunnel, and the module layout.
 
 Requires **Android 8.0 (API 26)** or newer, on the same Wi-Fi network as the
 Apple TV. Installing the GitHub release needs "allow installation from unknown
-sources" since it isn't yet on a store.
+sources" since it isn't yet on a store. **Settings → Check for updates** tells
+you when there's a newer release and opens its download page.
 
 Builds named `dev-N` on the [Releases page](../../releases) are pre-release
 test builds of the `dev` branch, cut on demand. They install as a separate app,
-**Puck Dev**, next to the real one, and are not meant for everyday use.
+**Puck Dev**, next to the real one, and are not meant for everyday use. Because
+it is a separate app, pair your Apple TVs in it again; the Rooms widget appears
+once you have paired two there.
 
 ## Pairing
 
@@ -120,14 +125,16 @@ See [PRIVACY.md](PRIVACY.md) for the plain-language version of what leaves
 your device and what doesn't.
 
 - Pairing credentials are encrypted with an AES-GCM key held in the Android
-  Keystore, non-extractable on most devices. Backups are disabled, since
-  Keystore-wrapped ciphertext cannot be restored onto other hardware.
+  Keystore, non-extractable on most devices. Cloud backup and device-to-device
+  transfer are turned off, since Keystore-wrapped ciphertext cannot be restored
+  onto other hardware.
 - No analytics, no account. The app requests only the network and
   notification permissions the remote and media controls need.
-- **One request leaves your network:** the app drawer looks up each app's icon
+- **What leaves your network:** the app drawer looks up each app's icon
   against Apple's public iTunes endpoint, so Apple learns which apps are
-  installed on your TV. Everything else — the remote itself, pairing,
-  now-playing — works entirely on the LAN.
+  installed on your TV. **Check for updates** in Settings asks GitHub for the
+  latest release, only when you tap it. The remote itself, pairing and
+  now-playing work entirely on the LAN.
 
 **How the code is checked.** [CodeQL](https://github.com/iamclements/puck/actions/workflows/codeql.yml)
 analyses the Kotlin code, the Python tooling and the GitHub workflows on every

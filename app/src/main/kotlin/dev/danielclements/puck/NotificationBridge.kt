@@ -26,14 +26,14 @@ class NowPlayingSnapshot(
     /** Level in 0..1, or null when the Apple TV cannot route volume. */
     val volume: Double?,
 ) {
-    // Artwork is compared by size, as elsewhere: the bytes are large and a
-    // fresh decode of identical artwork is wasted work.
+    // Artwork is compared by content: two images can share a size, and the
+    // comparison is cheap next to decoding.
     override fun equals(other: Any?): Boolean =
         other is NowPlayingSnapshot && deviceName == other.deviceName &&
             title == other.title && artist == other.artist && album == other.album &&
             playing == other.playing && position == other.position &&
             duration == other.duration && volume == other.volume &&
-            (artwork?.size ?: 0) == (other.artwork?.size ?: 0)
+            artwork.contentEquals(other.artwork)
 
     override fun hashCode(): Int =
         listOf(deviceName, title, artist, album, playing, position, duration, volume)

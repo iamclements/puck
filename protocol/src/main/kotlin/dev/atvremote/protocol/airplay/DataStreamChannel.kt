@@ -6,6 +6,7 @@ import dev.atvremote.protocol.mrp.Protobuf
 import dev.atvremote.protocol.plist.BinaryPlist
 import kotlinx.coroutines.CoroutineScope
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.nio.ByteBuffer
 import kotlin.random.Random
 
@@ -31,7 +32,15 @@ class DataStreamChannel(
     override fun handleReceived() {
         while (buffer.size >= HEADER_LENGTH) {
             val size = ByteBuffer.wrap(buffer, 0, 4).int
-            if (size < HEADER_LENGTH || buffer.size < size) return
+            if (size < HEADER_LENGTH || size > MAX_BUFFERED) {
+                // The stream cannot be followed past a size like this.
+                Log.d { "data channel frame of $size bytes; closing" }
+                close()
+                onClosed?.invoke(IOException("unusable frame size $size"))
+                buffer = ByteArray(0)
+                return
+            }
+            if (buffer.size < size) return
 
             val messageType = buffer.copyOfRange(4, 16)
             val seqno = ByteBuffer.wrap(buffer, 20, 8).long

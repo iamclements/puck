@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
 
@@ -51,6 +52,8 @@ abstract class HapChannel(
                 val read = input.read(chunk)
                 if (read < 0) break
                 buffer += session.decrypt(chunk.copyOfRange(0, read))
+                // A message this big is not coming; stop before memory runs out.
+                if (buffer.size > MAX_BUFFERED) throw IOException("channel message too large")
                 runCatching { handleReceived() }
                     .onFailure { Log.d { "${this::class.simpleName} handler failed: $it" } }
             }
@@ -61,6 +64,10 @@ abstract class HapChannel(
     }
 
     protected abstract fun handleReceived()
+
+    protected companion object {
+        const val MAX_BUFFERED = 16 * 1024 * 1024
+    }
 
     fun send(data: ByteArray) {
         val out = socket?.getOutputStream() ?: return

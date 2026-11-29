@@ -51,10 +51,16 @@ class AirPlayConnection(private val host: String, private val port: Int) {
     /** URI used for RTSP-style session requests. */
     val sessionUri: String get() = "rtsp://$localIp/$sessionId"
 
-    suspend fun connect(timeoutMs: Int = 5000) = withContext(Dispatchers.IO) {
+    suspend fun connect(
+        timeoutMs: Int = 5000,
+        readTimeoutMs: Int = READ_TIMEOUT_MS,
+    ) = withContext(Dispatchers.IO) {
         val s = Socket()
         s.tcpNoDelay = true
         s.connect(InetSocketAddress(host, port), timeoutMs)
+        // Every read here is a reply we are waiting for, so silence is a fault:
+        // without this a TV that stops answering hangs pairing for good.
+        s.soTimeout = readTimeoutMs
         socket = s
         localIp = (s.localAddress?.hostAddress) ?: ""
     }
@@ -142,6 +148,9 @@ class AirPlayConnection(private val host: String, private val port: Int) {
                 val contentLength = headers.entries
                     .firstOrNull { it.key.equals("Content-Length", true) }
                     ?.value?.toIntOrNull() ?: 0
+                if (contentLength !in 0..MAX_BODY) {
+                    throw IOException("unusable Content-Length: $contentLength")
+                }
 
                 val bodyStart = headerEnd + 4
                 if (buffer.size >= bodyStart + contentLength) {
@@ -151,6 +160,8 @@ class AirPlayConnection(private val host: String, private val port: Int) {
                     return HttpResponse(code, message, headers, body)
                 }
             }
+
+            if (buffer.size > MAX_BODY + MAX_HEADERS) throw IOException("response too large")
 
             val read = input.read(chunk)
             if (read < 0) throw IOException("connection closed while reading response")
@@ -168,6 +179,9 @@ class AirPlayConnection(private val host: String, private val port: Int) {
     }
 
     companion object {
+        private const val READ_TIMEOUT_MS = 15_000
+        private const val MAX_BODY = 8 * 1024 * 1024
+        private const val MAX_HEADERS = 64 * 1024
         const val USER_AGENT = "AirPlay/550.10"
         const val BPLIST_CONTENT_TYPE = "application/x-apple-binary-plist"
         private const val CR: Byte = 0x0D

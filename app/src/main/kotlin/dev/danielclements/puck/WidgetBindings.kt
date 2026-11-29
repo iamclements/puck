@@ -24,17 +24,6 @@ object WidgetBindings {
     fun credentialKey(context: Context, appWidgetId: Int): String? =
         prefs(context).getString("widget-$appWidgetId", null)
 
-    /** An Action button widget also remembers which command it sends. */
-    fun bindAction(context: Context, appWidgetId: Int, credentialKey: String, command: WidgetCommand) {
-        prefs(context).edit()
-            .putString("widget-$appWidgetId", credentialKey)
-            .putString("widget-action-$appWidgetId", command.id)
-            .apply()
-    }
-
-    fun command(context: Context, appWidgetId: Int): WidgetCommand? =
-        WidgetCommand.fromId(prefs(context).getString("widget-action-$appWidgetId", null))
-
     /**
      * The name this widget last showed. Forgetting a TV deletes its stored
      * details, but a widget bound to it should still say which TV it was.
@@ -52,7 +41,6 @@ object WidgetBindings {
     fun unbind(context: Context, appWidgetId: Int) {
         prefs(context).edit()
             .remove("widget-$appWidgetId")
-            .remove("widget-action-$appWidgetId")
             .remove("widget-name-$appWidgetId")
             .apply()
     }

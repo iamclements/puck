@@ -9,11 +9,6 @@
     <color name="puck_w_tile">#FFD6E3FF</color>
     <color name="puck_w_glyph">#FF284777</color>
     <color name="puck_w_hero">#FF3D5F90</color>
-    <color name="puck_w_on_hero">#FFFFFFFF</color>
-    <color name="puck_w_button">#FFDAE2F9</color>
-    <color name="puck_w_on_button">#FF131C2B</color>
-    <color name="puck_w_tertiary">#FFFAD8FD</color>
-    <color name="puck_w_on_tertiary">#FF29132E</color>
     <color name="puck_w_error">#FFBA1A1A</color>
     <color name="puck_w_on_error">#FFFFFFFF</color>
 </resources>

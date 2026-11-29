@@ -10,6 +10,8 @@ import dev.atvremote.protocol.discovery.DeviceDiscovery
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -28,6 +30,10 @@ class NsdDiscovery(context: Context) : DeviceDiscovery {
 
     private val nsd = context.applicationContext
         .getSystemService(Context.NSD_SERVICE) as NsdManager
+
+    private companion object {
+        val resolving = Mutex()
+    }
 
     override suspend fun scan(timeoutMs: Long): List<AppleTvDevice> = scan(timeoutMs) {}
 
@@ -55,8 +61,10 @@ class NsdDiscovery(context: Context) : DeviceDiscovery {
         }
 
         // Resolve sequentially and skip anything that does not answer in time.
+        // The lock covers other scans too: a connection looking for its TV
+        // again can run while the device list is still scanning.
         found.distinctBy { it.serviceName }.mapNotNull { info ->
-            withTimeoutOrNull(3000) { resolve(info) }?.also { onResolved(it) }
+            resolving.withLock { withTimeoutOrNull(3000) { resolve(info) } }?.also { onResolved(it) }
         }
     }
 

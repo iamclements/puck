@@ -9,11 +9,6 @@
     <color name="puck_w_tile">@android:color/system_accent1_100</color>
     <color name="puck_w_glyph">@android:color/system_accent1_700</color>
     <color name="puck_w_hero">@android:color/system_accent1_600</color>
-    <color name="puck_w_on_hero">@android:color/system_accent1_0</color>
-    <color name="puck_w_button">@android:color/system_accent2_100</color>
-    <color name="puck_w_on_button">@android:color/system_accent2_900</color>
-    <color name="puck_w_tertiary">@android:color/system_accent3_100</color>
-    <color name="puck_w_on_tertiary">@android:color/system_accent3_900</color>
     <color name="puck_w_error">#FFBA1A1A</color>
     <color name="puck_w_on_error">#FFFFFFFF</color>
 </resources>

@@ -1,5 +1,8 @@
 package dev.danielclements.puck
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -119,8 +122,18 @@ fun DeviceListScreen(state: UiState, vm: RemoteViewModel) {
         }
 
         if (state.autoConnecting) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            // Back is the same way out as the button.
+            BackHandler { vm.cancelConnect() }
+            Column(
+                Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
                 CircularProgressIndicator()
+                Spacer(Modifier.height(24.dp))
+                TextButton(onClick = { vm.cancelConnect() }) {
+                    Text(stringResource(R.string.cancel), style = PuckText.rowTitle)
+                }
             }
             return
         }
@@ -165,9 +178,15 @@ fun DeviceListScreen(state: UiState, vm: RemoteViewModel) {
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 items(visible, key = { it.credentialKey }) { device ->
+                    // A Mac sends no model at all, so it has no name to look up.
+                    val kind = if (device.model == null && !device.isAppleTv) {
+                        stringResource(R.string.other_device)
+                    } else {
+                        AppleTvModels.label(device.model, state.settings.friendlyModelNames)
+                    }
                     DeviceRow(
                         name = device.name,
-                        subtitle = "${device.model ?: stringResource(if (device.isAppleTv) R.string.apple_tv else R.string.other_device)}  ·  ${device.address}",
+                        subtitle = "$kind  ·  ${device.address}",
                         paired = device.credentialKey in state.pairedKeys,
                         enabled = !state.busy,
                         onClick = { vm.select(device) },
@@ -179,7 +198,14 @@ fun DeviceListScreen(state: UiState, vm: RemoteViewModel) {
         if (others.isNotEmpty() || state.settings.showOtherDevices) {
             Spacer(Modifier.height(8.dp))
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .toggleable(
+                        value = state.settings.showOtherDevices,
+                        role = Role.Switch,
+                        onValueChange = vm::setShowOtherDevices,
+                    )
+                    .padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -191,7 +217,7 @@ fun DeviceListScreen(state: UiState, vm: RemoteViewModel) {
                 )
                 Switch(
                     checked = state.settings.showOtherDevices,
-                    onCheckedChange = vm::setShowOtherDevices,
+                    onCheckedChange = null,
                 )
             }
         }
@@ -362,7 +388,7 @@ fun ErrorBanner(message: String, onDismiss: () -> Unit) {
     }
 }
 
-/** The one primary CTA on a screen — DESIGN_SPEC.md §2's fixed primary role. */
+/** The one primary CTA on a screen, in the fixed primary role. */
 @Composable
 private fun PuckPrimaryButton(onClick: () -> Unit, enabled: Boolean, text: String) {
     val scheme = MaterialTheme.colorScheme

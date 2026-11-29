@@ -1,15 +1,19 @@
 # Puck widgets — engineering spec
 
-There are three home-screen widgets (**Room**, **Rooms**, **Action button**) plus two
+There are two home-screen widgets (**Room**, **Rooms**) plus two
 surfaces that aren't widgets (**Quick Settings tile**, **pinned shortcuts**). The visual
 reference is the **Widgets** page of the Puck design canvas: every size, light and dark,
 bright and dark wallpaper, dynamic and brand colour, the edge states, a 2× anatomy with tap
 targets, and launcher stress tests.
 
 Units: **dp** for sizes, **sp** for text. Everything below is RemoteViews-safe: Linear,
-Frame and RelativeLayout, TextView, ImageView, ProgressBar, `<shape>` and vector
+Frame and RelativeLayout, TextView, ImageView, `<shape>` and vector
 drawables, colour state lists with alpha. Nothing uses blur, shadows, runtime gradients,
-custom fonts or animation, apart from the system's indeterminate ProgressBar.
+custom fonts or animation.
+
+Both widgets are shortcuts: tapping one opens a remote. Neither sends commands to a TV.
+Earlier builds had control buttons and an Action button widget; both were removed because
+they didn't work well enough.
 
 ---
 
@@ -28,13 +32,8 @@ values go in `values-v31/` and `values-night-v31/` and point at `@android:color/
 | `puck_w_outline` | `system_neutral2_200` | `system_neutral2_700` | `#C4C6D0` | `#44474F` | Card stroke, "Add TV" dashes |
 | `puck_w_tile` | `system_accent1_100` | `system_accent1_700` | `#D6E3FF` | `#284777` | 1x1 fill, mark tiles |
 | `puck_w_glyph` | `system_accent1_700` | `system_accent1_100` | `#284777` | `#D6E3FF` | Remote glyph, ring, 1x1 name |
-| `puck_w_hero` | `system_accent1_600` | `system_accent1_200` | `#3D5F90` | `#AAC7FF` | Play/Pause, last-used dot, sent tick, spinner |
-| `puck_w_on_hero` | `system_accent1_0` | `system_accent1_800` | `#FFFFFF` | `#0A305F` | Icon on hero |
-| `puck_w_button` | `system_accent2_100` | `system_accent2_700` | `#DAE2F9` | `#3A4356` | Volume, Wake |
-| `puck_w_on_button` | `system_accent2_900` | `system_accent2_100` | `#131C2B` | `#DAE2F9` | Icons on button |
-| `puck_w_tertiary` | `system_accent3_100` | `system_accent3_700` | `#FAD8FD` | `#563E5C` | Sleep |
-| `puck_w_on_tertiary` | `system_accent3_900` | `system_accent3_100` | `#29132E` | `#F9D8FD` | Icon on tertiary |
-| `puck_w_error` | `#BA1A1A` | `#FFB4AB` | `#BA1A1A` | `#FFB4AB` | Removed badge, can't-reach line |
+| `puck_w_hero` | `system_accent1_600` | `system_accent1_200` | `#3D5F90` | `#AAC7FF` | Last-used dot |
+| `puck_w_error` | `#BA1A1A` | `#FFB4AB` | `#BA1A1A` | `#FFB4AB` | Removed badge, "No longer paired" line |
 | `puck_w_on_error` | `#FFFFFF` | `#690005` | `#FFFFFF` | `#690005` | "!" in the badge |
 
 **Light and dark tiles are swapped on purpose.** The brief gives tile `#284777` with glyph
@@ -52,14 +51,10 @@ android:color="…" android:alpha="…"/>`. They work on API 23 and up.
 | `puck_w_card_stroke` | `puck_w_outline` | 0.80 | 0.60 |
 | `puck_w_tile_stroke` | `puck_w_glyph` | 0.12 | 0.15 |
 | `puck_w_key` | `#FFFFFF` (light) / `puck_w_on_surface` (dark) | 0.70 | 0.07 |
-| `puck_w_divider` | `puck_w_on_button` | 0.20 | 0.20 |
-| `puck_w_muted_ring` | `puck_w_on_surface_variant` | 0.35 | 0.35 |
-| `puck_w_app_placeholder` | `puck_w_on_surface_variant` | 0.18 | 0.18 |
 
 **Contrast** (checked on the brand values; dynamic tones are tone-matched and come out at
 least as high):
 * Body text on its fill is 7:1 or better.
-* The light-theme hero icon is about 6:1.
 * `error` on `surface` is 5.5:1 or better.
 
 No text ever sits directly on the wallpaper.
@@ -73,9 +68,8 @@ and semibold; these map to the OEM's system face. Every TextView sets `maxLines`
 | Role | Size | Weight | Lines |
 |---|---|---|---|
 | 1x1 name | 11sp, line height 13sp | medium | 2, centred |
-| Card / strip name | 14sp at 2x1 (2 lines), 15sp at 3x1 and 4x1 (1 line) | medium | — |
-| Panel name (2x2) | 14sp | medium | 1 |
-| Secondary line (model, "Open remote", status) | 11.5sp at 2x1 and 2x2, 12sp in strips | regular (status: medium) | 1 |
+| Card name | 14sp | medium | 2 |
+| Secondary line (model, set-up hint, "No longer paired") | 11.5sp | regular | 1 |
 | Rooms key name | 11.5sp, 12sp when keys are 72dp tall or more | medium; the last-used key uses `sans-serif-medium` + bold style (600) | 1 |
 
 ### 1.3 Shape, mark and icons
@@ -84,22 +78,14 @@ and semibold; these map to the OEM's system face. Every TextView sets `maxLines`
   * Radius is `@android:dimen/system_app_widget_background_radius` on API 31+, otherwise
     22dp.
   * Plus the 1dp stroke described per widget.
-* **Inner tiles** (the 56dp mark tile and the buttons): radius
-  `@android:dimen/system_app_widget_inner_radius` on 31+, otherwise the value given per
-  element.
+* **Inner tiles** (the mark tile and the Rooms keys): the radius given per element.
 * **Mark** = ring + glyph:
   * Ring: an `oval` shape with a 1.5dp stroke in `puck_w_ring`.
   * Glyph: `ic_widget_remote.xml`, the pill with three cut-out dots (even-odd fill), tinted
     `puck_w_glyph`.
   * ImageViews are exact dp with `scaleType="centerInside"`, never `fitXY`.
 * **Icons:** 24×24 viewport vectors with 2.1–2.4 stroke. Each needs a content description.
-  * `ic_w_play_pause`: a filled triangle plus two bars.
-  * `ic_w_minus` and `ic_w_plus`.
-  * `ic_w_sleep`: crescent.
-  * `ic_w_wake`: sun.
   * `ic_w_add`: plus.
-  * `ic_w_check`.
-  * `ic_w_alert`: circle with "!".
 
   Nothing from Apple, tvOS or SF Symbols.
 
@@ -115,37 +101,11 @@ and semibold; these map to the OEM's system face. Every TextView sets `maxLines`
 * Content never scales. Only fills use `match_parent`; content is centred with
   `gravity`.
 * When space runs out, drop secondary lines first (set them `GONE`), then shrink the mark
-  tile from 56 to 44. Buttons never shrink below a 48dp touch target.
-
-### 1.5 Background actions (Room buttons and the Action button)
-
-* **Tap path:** `PendingIntent.getBroadcast` → `BroadcastReceiver` → `goAsync()` →
-  connect, pair-verify, send → `finish()`.
-  * The budget is 10 s and the hard timeout is 5 s.
-  * This needs no foreground service, so no notification.
-  * Only fall back to a `shortService` foreground service (API 34+) if testing shows the
-    budget isn't enough.
-* **Connection reuse:** keep the Companion connection in an app-scoped holder with a 30 s
-  idle close. A run of volume taps then reuses it for as long as the process is alive.
-* **Feedback:** the widget can't know the TV's state, so it only reports that the command
-  went out.
-
-| State | When | What shows | Duration |
-|---|---|---|---|
-| Connecting | The tap hasn't resolved after **400ms** | A 12dp `ProgressBar` (indeterminate, small, `indeterminateTint` = hero) + "Connecting…" in `on_surface_variant` | Until it resolves |
-| Sent | Command acknowledged | A 14dp `ic_w_check` in hero + "Sent · Play/Pause" (12sp medium, `on_surface`) | 3 s, then revert |
-| Can't reach | Timeout or error | A 14dp `ic_w_alert` in error + "Can't reach this TV" in error | Until the next tap, or 10 s |
-
-Feedback replaces the secondary line. The 1x1 has no secondary line and no buttons, so it
-shows no feedback.
-
-* **Unverified on hardware:** any command, Play/Pause included, should wake a sleeping
-  Apple TV. That's why Room has no separate Wake button. If it doesn't, add Wake to the
-  2x2 next to Sleep.
+  tile from 56 to 44. Tap targets never shrink below 48dp.
 
 ---
 
-## 2. Room (refresh of the existing widget)
+## 2. Room
 
 **Provider:**
 * `targetCellWidth="1" targetCellHeight="1"`, `minWidth="40dp" minHeight="40dp"`,
@@ -153,7 +113,7 @@ shows no feedback.
 * `widgetFeatures="reconfigurable|configuration_optional"` (API 31+).
 * `previewLayout="@layout/widget_room_preview"` (the card with "Your TV").
 * `previewImage` PNG of the same card for API 26–30.
-* Description: "Open a TV's remote. Wider sizes add Play/Pause and volume."
+* Description: "One tap to open a TV's remote."
 
 **Config:** if exactly one TV is paired, bind it automatically and skip the picker.
 Otherwise show the picker.
@@ -166,19 +126,15 @@ Here *w* and *h* are the reported widget size.
 |---|---|---|
 | **micro** | h < 72 or w < 64, and w < 110 | Mark only |
 | **tile** (1x1) | w < 110 | Mark and name |
-| **card** (2x1) | 110 ≤ w < 230 | Tile, name and model |
-| **strip3** (3x1) | 230 ≤ w < 320 | Card plus Play/Pause |
-| **strip4** (4x1) | w ≥ 320 | Strip3 plus a volume rocker |
-| **panel** (2x2) | w ≥ 110 **and** h ≥ 150 | Header plus a 2×2 button grid |
+| **card** (2x1 and up) | w ≥ 110 | Tile, name and model |
 
-Any card or strip with h < 76 uses the **short** variant:
+The card is the largest layout. In a wider or taller space it stretches its fill and keeps
+the content centred.
+
+A card with h < 76 uses the **short** variant:
 * Tile shrinks from 56 to 44 (radius 14, ring 30, glyph 18).
 * Model line `GONE`.
 * Padding 8 instead of 10.
-* Buttons draw as 44dp discs inside clickable columns that run the full height.
-
-A panel with w ≥ 320 puts its four buttons in one row, each at least 64 tall. It isn't
-drawn on the canvas; it uses the same parts.
 
 ### 2.2 Layouts
 
@@ -198,47 +154,17 @@ drawn on the canvas; it uses the same parts.
 **card (2x1), 164×84**
 * Fill: `surface`, with a 1dp `card_stroke`. Padding 10.
 * Horizontal row:
-  * Tile 56 (radius 16 or the inner radius, fill `tile`) holding ring 38 and glyph 22.
+  * Tile 56 (radius 16, fill `tile`) holding ring 38 and glyph 22.
   * 10dp gap.
   * A text column:
     * Name: 14sp medium, 2 lines, line height 17.
     * Model: 11.5sp, `on_surface_variant`, 1 line, 2dp below.
 
-**strip3 and strip4, 252×84 and 340×84**
-* Same fill, stroke and padding as the card.
-* **Open area:** the tile and text from the card, with the name at 15sp (1 line) and model
-  at 12sp. This area takes `layout_weight=1`.
-* 8dp gap, then **Play/Pause**:
-  * A 52dp circle filled `hero`.
-  * Icon 24, `on_hero`.
-* **strip4 only:** 8dp gap, then the **volume rocker**:
-  * A 96×52 pill, radius 26, filled `button`.
-  * Two clickable halves, 48 wide each, with − and + icons (20dp) in `on_button`.
-  * A 1dp `divider` between them, inset 14 top and bottom.
-
-**panel (2x2), 164×180**
-* Same fill, stroke and padding.
-* **Header**, 48 tall:
-  * Tile 44 (radius 14) holding ring 30 and glyph 18.
-  * 8dp gap.
-  * Name: 14sp medium, 1 line.
-  * "Open remote": 11.5sp, `on_surface_variant`.
-* 8dp gap, then a **2×2 grid** with 6dp gaps, radius 18, cells sharing the remaining space:
-  * Play/Pause: `hero`, icon 24.
-  * Sleep: `tertiary`, icon 22.
-  * Vol −: `button`, icon 22.
-  * Vol +: `button`, icon 22.
-* Rows must stay at least 48dp tall. At the 164×180 design size they are 49.
-
 ### 2.3 Tap targets
 
 | Target | Action | contentDescription |
 |---|---|---|
-| Whole widget (micro, tile, card) | Open the remote for this TV: activity `PendingIntent` with the TV id | "Open Living Room remote" |
-| Open area (strips), header (panel) | Same | Same |
-| Play/Pause | Background command | "Play or pause Living Room" |
-| Vol − / Vol + | Background command | "Volume down" / "Volume up" (Living Room) |
-| Sleep | Background command | "Put Living Room to sleep" |
+| Whole widget | Open the remote for this TV: activity `PendingIntent` with the TV id | "Open Living Room remote" |
 
 ### 2.4 States
 
@@ -266,16 +192,11 @@ from backup.
 * **Tap** opens the configure activity.
 * When a TV is forgotten in the app, push an update to every widget instance.
 
-**Connecting, Sent, Can't reach:** see §1.5.
-
 ### 2.5 Minimum cells
 
 * micro works down to 40×40.
 * tile needs 64×72.
 * card needs 110×56 (short variant).
-* strip3 needs 230×56.
-* strip4 needs 320×56.
-* panel needs 110×150.
 
 ---
 
@@ -358,54 +279,11 @@ Cols = how many keys fit across. Rows = 1 if h < 150, otherwise 2.
 
 ---
 
-## 4. Action button
+## 4. Not widgets
 
-**Provider:**
-* `targetCellWidth="1" targetCellHeight="1"`, `minWidth="40dp" minHeight="40dp"`.
-* `maxResizeWidth="230dp"`. Above 1x1 it uses the 2x1 layout, and it won't grow beyond
-  that.
-* `widgetFeatures="reconfigurable"`. Config is required: choose a TV, then an action.
-
-**Actions and colour roles:**
-
-| Action | Fill / content | Icon | Command |
-|---|---|---|---|
-| Play/Pause | `hero` / `on_hero` | `ic_w_play_pause` 28 | Play/pause toggle |
-| Wake | `button` / `on_button` | `ic_w_wake` 28 | Wake |
-| Sleep | `tertiary` / `on_tertiary` | `ic_w_sleep` 28 | Sleep |
-| Launch app | `surface` / `on_surface` | The cached app icon bitmap, 32, radius 9 (placeholder fill `app_placeholder`) | Launch that app's bundle id |
-
-* **1x1 (76×84):**
-  * Fill per action, plus a 1dp stroke of the content colour at 10% (light) or 12% (dark).
-  * Padding 8 top, 6 sides, 7 bottom.
-  * Icon, a 6dp gap, then the room name (11sp medium, 2 lines, centred).
-* **micro:** icon only, below 72 tall.
-* **2x1 (164×84):**
-  * Fill `surface`, `card_stroke`, padding 10.
-  * A 56 disc in the action colour holding the icon (26).
-  * 10dp gap.
-  * Title: "Play / Pause", "Wake", "Sleep" or the app name. 14sp medium, 1 line.
-  * Room: 11.5sp `on_surface_variant`, written as "on Den" for app launches.
-* **Tap:** the whole widget fires the action in the background (§1.5). The 2x1 shows
-  Sent and Can't reach on its second line; the 1x1 shows none.
-* **States:**
-  * **Not set up:** fill `surface`, a dashed ring 32 with add icon 16, and "Set up".
-  * **TV removed:** fill `surface`, the icon in `on_surface_variant`, the error badge at
-    the icon's top right, and the room name in `on_surface_variant`.
-  * Both open the configure activity.
-* **App icons:** use the bitmap already cached for the app drawer, via
-  `setImageViewBitmap`. Keep it at 96px or less, to stay well inside the RemoteViews
-  bitmap memory limit.
-
----
-
-## 5. Not widgets
-
-* **Quick Settings tile (`TileService`):**
-  * Label "Play/Pause", subtitle = the last-used room (API 29+).
-  * Tap sends Play/Pause in the background, with no unlock, using the same path as §1.5.
-  * Long-press opens the remote (via the preferences activity).
-  * Tile state is always `STATE_INACTIVE`, since we can't know playback state.
+* **Quick Settings tile (`TileService`):** one per saved TV.
+  * Label = the TV's name, with a subtitle on API 29+.
+  * Tap opens that TV's remote. Long-press chooses which TV the tile is pinned to.
   * The icon is the remote glyph.
 * **Pinned shortcuts:**
   * `ShortcutManager.requestPinShortcut` from the device list ("Add to home screen") and
@@ -415,17 +293,17 @@ Cols = how many keys fit across. Rows = 1 if h < 150, otherwise 2.
 
 ---
 
-## 6. Launcher behaviour checklist
+## 5. Launcher behaviour checklist
 
 | Situation | Expected behaviour |
 |---|---|
 | Tall cells (One UI) | Fill stretches; content keeps its size and stays centred. |
 | Short cells (dense grids) | micro / short variants (§2.1, §3.2). |
 | Launcher adds ~8dp padding | No outer margin of our own; the next-smaller breakpoint applies. |
-| Launcher clips to a larger radius | 10dp padding keeps content clear; inner radii follow `system_app_widget_inner_radius`. |
+| Launcher clips to a larger radius | 10dp padding keeps content clear. |
 | No label | Every widget draws its own name on its own fill. |
 | Busy or matching wallpaper | Opaque fills plus a 1dp stroke keep the edge. |
-| Font scale 200% (Android 14 non-linear) | Secondary lines go first, then the name wraps (2x1) or ellipsizes (strips). Tile drops to 44. Buttons stay fixed. |
+| Font scale 200% (Android 14 non-linear) | Secondary lines go first, then the name wraps (2x1). Tile drops to 44. |
 | Android 8–9 | Brand light only (no system dark mode). |
 | Android 10–11 | Brand light and dark via `values-night`. |
 | Picker | `previewLayout` (31+) / `previewImage` (26–30) with "Your TV". |
@@ -436,5 +314,5 @@ OxygenOS, Nothing OS and Motorola, on these configurations:
 * Light and dark.
 * Font scale 100% and 200%.
 * A bright and a dark wallpaper.
-* Sizes 1x1, 2x1, 4x1 and 2x2 (plus 4x2 for Rooms).
+* Sizes 1x1 and 2x1 (plus 4x1 and 4x2 for Rooms).
 * Each edge state.

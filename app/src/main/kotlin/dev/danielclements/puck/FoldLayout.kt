@@ -15,7 +15,7 @@ import androidx.window.layout.WindowInfoTracker
 import androidx.window.layout.WindowLayoutInfo
 import kotlinx.coroutines.flow.map
 
-/** The remote screen's layout modes (DESIGN_SPEC.md §8). */
+/** The remote screen's layout modes. */
 enum class RemoteLayoutMode { PHONE, CENTERED, BOOK, TABLETOP, LANDSCAPE }
 
 private fun Context.findActivity(): Activity? {
@@ -49,7 +49,7 @@ fun rememberFoldingFeature(): FoldingFeature? {
 
 /**
  * Picks the remote screen's layout mode from the current posture, window
- * size and orientation — DESIGN_SPEC.md §8's table, in order.
+ * size and orientation, checked in that order.
  */
 fun computeLayoutMode(
     fold: FoldingFeature?,

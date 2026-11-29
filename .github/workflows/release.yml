@@ -19,7 +19,7 @@ jobs:
     name: Verify tag
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0 # needs main's history and the previous tag
       - name: Check the tag is releasable
@@ -32,18 +32,18 @@ jobs:
     runs-on: ubuntu-latest
     environment: prod
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0 # release notes need the previous tag's history
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
           distribution: temurin
           java-version: '21'
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
 
       - name: Protocol conformance tests
         run: ./gradlew :protocol:test
@@ -85,7 +85,9 @@ jobs:
         run: python3 tools/release_notes.py
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        # Pinned to a commit: a tag can be moved to different code. Dependabot
+        # updates the commit and the version comment together.
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           files: |
             app/build/outputs/apk/release/puck-*.apk
@@ -99,7 +101,8 @@ jobs:
       # a deliberate click in Play Console.
       - name: Upload to Google Play (internal track)
         if: vars.PLAY_UPLOAD == 'true'
-        uses: r0adkll/upload-google-play@v1
+        # Pinned: this step is handed the Play service account.
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: dev.danielclements.puck
