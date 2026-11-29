@@ -3,6 +3,7 @@ package dev.danielclements.puck
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
@@ -53,7 +54,15 @@ object AppIcons {
     suspend fun load(context: Context, name: String, bundleId: String): AppArtwork? {
         lock.withLock { if (memory.containsKey(bundleId)) return memory[bundleId] }
 
-        val art = withContext(Dispatchers.IO) { fetch(context, name, bundleId) }
+        val art = try {
+            withContext(Dispatchers.IO) { fetch(context, name, bundleId) }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            // Network trouble, as opposed to an empty catalogue. Nothing is
+            // remembered, so the next visit tries again rather than the app
+            // wearing initials until the cache is cleared.
+            return null
+        }
         lock.withLock { memory[bundleId] = art }
         return art
     }
@@ -72,27 +81,20 @@ object AppIcons {
 
         val country = storeCountry(context)
         val bytes = network.withPermit {
-            try {
-                var url = artworkUrl(bundleId, "tvSoftware", country)
+            var url = artworkUrl(bundleId, "tvSoftware", country)
 
-                // The tvOS entry is region-specific; the US store is the widest
-                // catalogue and worth a second ask when the local one is empty.
-                if (url == null && !country.equals("US", ignoreCase = true)) {
-                    url = artworkUrl(bundleId, "tvSoftware", "US")
-                }
-                // No tvOS listing at all: the iOS entry is square but real.
-                if (url == null) url = artworkUrl(bundleId, null, country)
-                // Bundle ids do diverge between platforms, so fall back to the
-                // name. Only the search endpoint's iOS entity returns anything.
-                if (url == null) url = searchUrl(name, country)
-
-                if (url == null) null else download(url)
-            } catch (e: Exception) {
-                // Network trouble, as opposed to an empty catalogue. Leaving
-                // without a verdict means the next visit tries again, rather
-                // than the app wearing initials until the cache is cleared.
-                return null
+            // The tvOS entry is region-specific; the US store is the widest
+            // catalogue and worth a second ask when the local one is empty.
+            if (url == null && !country.equals("US", ignoreCase = true)) {
+                url = artworkUrl(bundleId, "tvSoftware", "US")
             }
+            // No tvOS listing at all: the iOS entry is square but real.
+            if (url == null) url = artworkUrl(bundleId, null, country)
+            // Bundle ids do diverge between platforms, so fall back to the
+            // name. Only the search endpoint's iOS entity returns anything.
+            if (url == null) url = searchUrl(name, country)
+
+            if (url == null) null else download(url)
         }
 
         if (bytes == null) {
