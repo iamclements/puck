@@ -24,8 +24,8 @@ android {
         targetSdk = 36
         // Restarted at 1: this is a distinct app/listing from upstream's
         // dev.atvremote.app, not an update to it.
-        versionCode = 8
-        versionName = "1.5.0"
+        versionCode = 9
+        versionName = "1.6.0"
 
         // English-only: keeps any translated strings a dependency ships
         // (e.g. a library's own "OK"/"Cancel") out of the APK too, not just
