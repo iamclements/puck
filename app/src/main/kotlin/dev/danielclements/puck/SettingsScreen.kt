@@ -36,6 +36,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.Gamepad
@@ -236,6 +237,14 @@ fun SettingsScreen(state: UiState, vm: RemoteViewModel) {
                 }
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = scheme.onSurfaceVariant)
             }
+            Spacer(Modifier.height(4.dp))
+            SwitchRow(
+                icon = Icons.AutoMirrored.Filled.Label,
+                title = stringResource(R.string.settings_friendly_models),
+                subtitle = stringResource(R.string.settings_friendly_models_desc),
+                checked = state.settings.friendlyModelNames,
+                onCheckedChange = vm::setFriendlyModelNames,
+            )
         }
 
         Spacer(Modifier.height(24.dp))

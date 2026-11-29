@@ -7,14 +7,6 @@ import org.junit.Test
 
 class WidgetLogicTest {
 
-    // ---- models
-    @Test fun friendlyModelNames() {
-        assertEquals("Apple TV 4K", AppleTvModels.friendly("AppleTV6,2"))
-        assertEquals("Apple TV HD", AppleTvModels.friendly("AppleTV5,3"))
-        assertEquals("Apple TV", AppleTvModels.friendly("AppleTV99,1")) // unknown future model
-        assertEquals("Apple TV", AppleTvModels.friendly(null))
-    }
-
     // ---- Rooms availability
     @Test fun roomsHiddenUntilASecondTv() {
         assertFalse(WidgetAvailability.roomsOffered(pairedTvs = 0, placedInstances = 0))

@@ -101,7 +101,8 @@ class DeviceWidgetProvider : AppWidgetProvider() {
                     rv.setOnClickPendingIntent(WidgetRender.ROOT, open)
                     rv.setOnClickPendingIntent(R.id.w_open, open)
                     rv.setContentDescription(WidgetRender.ROOT, context.getString(R.string.widget_cd_open, device.name))
-                    rv.setTextViewText(R.id.w_secondary, AppleTvModels.friendly(device.model))
+                    val friendly = SettingsStore(context).load().friendlyModelNames
+                    rv.setTextViewText(R.id.w_secondary, AppleTvModels.label(device.model, friendly))
                 }
 
                 State.NotChosen -> {

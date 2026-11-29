@@ -98,6 +98,7 @@ fun ManageDevicesScreen(state: UiState, vm: RemoteViewModel) {
                 state.managedDevices.forEach { device ->
                     ManagedDeviceRow(
                         device = device,
+                        friendlyNames = state.settings.friendlyModelNames,
                         onRename = { renaming = device },
                         onForget = { forgetting = device },
                     )
@@ -132,7 +133,12 @@ fun ManageDevicesScreen(state: UiState, vm: RemoteViewModel) {
 }
 
 @Composable
-private fun ManagedDeviceRow(device: AppleTvDevice, onRename: () -> Unit, onForget: () -> Unit) {
+private fun ManagedDeviceRow(
+    device: AppleTvDevice,
+    friendlyNames: Boolean,
+    onRename: () -> Unit,
+    onForget: () -> Unit,
+) {
     val scheme = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
@@ -154,7 +160,7 @@ private fun ManagedDeviceRow(device: AppleTvDevice, onRename: () -> Unit, onForg
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(device.name, style = PuckText.rowTitle, color = scheme.onSurface)
-            Text(device.model ?: "Apple TV", style = PuckText.data, color = scheme.onSurfaceVariant)
+            Text(AppleTvModels.label(device.model, friendlyNames), style = PuckText.data, color = scheme.onSurfaceVariant)
         }
         Icon(
             Icons.Default.Edit,

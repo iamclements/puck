@@ -333,6 +333,13 @@ class RemoteViewModel(
         _state.update { it.copy(settings = it.settings.copy(remoteStyle = value)) }
     }
 
+    fun setFriendlyModelNames(enabled: Boolean) {
+        settingsStore.setFriendlyModelNames(enabled)
+        _state.update { it.copy(settings = it.settings.copy(friendlyModelNames = enabled)) }
+        // The Room widget shows the model too.
+        WidgetRefresh.all(getApplication())
+    }
+
     fun setShowOtherDevices(enabled: Boolean) {
         settingsStore.setShowOtherDevices(enabled)
         _state.update { it.copy(settings = it.settings.copy(showOtherDevices = enabled)) }
