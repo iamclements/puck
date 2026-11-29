@@ -214,6 +214,9 @@ object AppIcons {
         try {
             connection.connectTimeout = 5_000
             connection.readTimeout = 5_000
+            // Android's default names the phone model and Android version,
+            // which an icon lookup has no need to send (see PRIVACY.md).
+            connection.setRequestProperty("User-Agent", "Puck")
             val code = connection.responseCode
             if (code == HttpURLConnection.HTTP_NOT_FOUND) return null
             if (code != HttpURLConnection.HTTP_OK) {

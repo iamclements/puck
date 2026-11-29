@@ -14,7 +14,8 @@ object ProjectLinks {
  *
  * Only facts useful for debugging go in: app version, Android version, phone
  * model and the Apple TV *models* in use. No names, addresses or pairing
- * data, and nothing is sent anywhere until the user submits the issue.
+ * data. Opening the link hands that text to GitHub to fill in the form, and
+ * nothing is published until the user submits the issue.
  */
 object ReportProblem {
     fun url(

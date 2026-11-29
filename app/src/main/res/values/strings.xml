@@ -66,6 +66,12 @@
     <string name="settings_manage_devices_desc">%1$d paired · rename or forget</string>
     <string name="settings_footer">Puck %1$s · open source</string>
     <string name="settings_section_about">About</string>
+    <string name="settings_updates">Check for updates</string>
+    <string name="settings_updates_desc">Asks GitHub for a newer version</string>
+    <string name="settings_updates_checking">Checking…</string>
+    <string name="settings_updates_current">You\'re up to date</string>
+    <string name="settings_updates_available">%1$s is available. Tap to open the download page.</string>
+    <string name="settings_updates_failed">Couldn\'t check. Check your internet connection and tap to try again.</string>
     <string name="settings_report">Report a problem</string>
     <string name="settings_report_desc">Opens a pre-filled GitHub issue</string>
     <string name="settings_privacy">Privacy policy</string>
@@ -78,6 +84,7 @@
     <string name="manage_devices_empty">No paired Apple TVs yet.</string>
     <string name="manage_devices_section">PAIRED · %1$d</string>
     <string name="manage_devices_footnote">Forgetting a TV removes its pairing keys from this phone. You\'ll need a new code to pair again.</string>
+    <string name="manage_devices_rooms_hint">Pair a second Apple TV to get the Rooms widget, which shows all your TVs.</string>
     <string name="rename_device_title">Rename %1$s</string>
     <string name="rename_device_hint">Only changes the name in Puck.</string>
     <string name="rename">Rename</string>
@@ -180,13 +187,24 @@
 
     <!-- Errors -->
     <string name="err_lost_connection">Lost connection to the Apple TV. Check it is awake and on the same network. If you use a VPN, allow local network access.</string>
-    <string name="err_generic">Something went wrong</string>
-    <string name="err_pairing_start">Could not start pairing: %1$s</string>
-    <string name="err_pairing_failed">Pairing failed</string>
-    <string name="err_airplay_pairing_failed">AirPlay pairing failed</string>
-    <string name="err_airplay_pairing_start">Could not start AirPlay pairing: %1$s</string>
-    <string name="err_stale_pairing">Pairing was removed on the Apple TV — pair again.</string>
-    <string name="err_connect">Could not connect: %1$s</string>
+    <string name="err_generic">Something went wrong. Try again. If it keeps happening, use Report a problem in Settings.</string>
+    <string name="err_pairing_failed">Pairing didn\'t work. Check the code on your Apple TV and try again.</string>
+    <string name="err_airplay_pairing_failed">AirPlay pairing didn\'t work. Check the code on your Apple TV and try again.</string>
+    <string name="err_airplay_pairing_start">Couldn\'t start AirPlay pairing. Check the Apple TV is awake, then try again.</string>
+    <string name="err_connect">Couldn\'t connect. Check the Apple TV is awake and on the same network, then try again.</string>
+    <string name="err_wrong_device">A different device answered, so Puck didn\'t connect. Your pairing is still saved. Check the Apple TV is awake, then try again.</string>
+    <string name="err_pairing_rejected">The Apple TV didn\'t accept the saved pairing. Select it in the list to pair again.</string>
+    <string name="err_wrong_pin">That code didn\'t match. Try again with the new code on your Apple TV.</string>
+    <string name="err_pairing_busy">The Apple TV is busy. Wait a minute, then try again.</string>
+    <string name="err_pairing_max_tries">Too many wrong codes. Restart the Apple TV, then try again.</string>
+    <string name="err_pairing_max_peers">The Apple TV can\'t save another remote. Remove one in its Remotes and Devices settings, then try again.</string>
+    <string name="err_pairing_unavailable">The Apple TV isn\'t accepting new pairings. Restart it, then try again.</string>
+    <string name="err_no_answer">The Apple TV didn\'t answer. It may be asleep. Wake it, then try again.</string>
+    <string name="err_unreachable">Couldn\'t reach the Apple TV. Check it is awake and on the same network as your phone.</string>
+    <string name="rejected_title">%1$s didn\'t accept this pairing</string>
+    <string name="rejected_body">This usually means Puck was removed in the Apple TV\'s Remotes and Devices settings. Your saved pairing is kept unless you pair again.</string>
+    <string name="rejected_pair_again">Pair again</string>
+    <string name="rejected_not_now">Not now</string>
     <string name="err_no_field">No text field is focused on the Apple TV.</string>
     <string name="wake_failed">Couldn\'t wake the Apple TV</string>
 

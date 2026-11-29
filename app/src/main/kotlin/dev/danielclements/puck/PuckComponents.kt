@@ -1,5 +1,6 @@
 package dev.danielclements.puck
 
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
@@ -248,9 +249,10 @@ fun <T> PuckSegmentedPicker(
             Row(
                 Modifier
                     .weight(1f)
-                    .height(44.dp)
+                    .height(48.dp)
                     .then(if (isSelected) Modifier.raised(shape, c.raised, interaction) else Modifier.clip(shape))
-                    .clickable(
+                    .selectable(
+                        selected = isSelected,
                         interactionSource = interaction,
                         indication = LocalIndication.current,
                         role = Role.RadioButton,

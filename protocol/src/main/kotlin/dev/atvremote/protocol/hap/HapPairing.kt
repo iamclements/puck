@@ -6,7 +6,14 @@ import dev.atvremote.protocol.crypto.Srp
 import dev.atvremote.protocol.opack.Opack
 import java.util.UUID
 
-class HapException(message: String, val error: HapError? = null) : Exception(message)
+open class HapException(message: String, val error: HapError? = null) : Exception(message)
+
+/**
+ * Pair-verify reached something that could not prove it is the device we paired
+ * with: another Apple TV now holds that address, or something is posing as one.
+ * It says nothing about whether the stored pairing is still good.
+ */
+class HapIdentityException(message: String) : HapException(message)
 
 /**
  * Transport-agnostic HAP pair-setup and pair-verify.
@@ -169,13 +176,13 @@ class PairVerifySession(private val credentials: Credentials) {
         val signature = tlv[TlvValue.SIGNATURE] ?: throw HapException("missing signature")
 
         if (!identifier.contentEquals(credentials.atvId)) {
-            throw HapException("device identity mismatch — credentials are for another device")
+            throw HapIdentityException("device identity mismatch — credentials are for another device")
         }
         if (!Crypto.ed25519Verify(
                 credentials.ltpk, serverPublic + identifier + publicKey, signature
             )
         ) {
-            throw HapException("device signature invalid during verify")
+            throw HapIdentityException("device signature invalid during verify")
         }
 
         val ourSignature = Crypto.ed25519Sign(

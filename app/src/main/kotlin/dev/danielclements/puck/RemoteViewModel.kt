@@ -84,6 +84,9 @@ data class UiState(
     val wakeTarget: AppleTvDevice? = null,
     val padMode: PadMode = PadMode.DPAD,
     val error: String? = null,
+    /** A TV that refused its saved pairing, while the user is asked what to do. */
+    val rejectedPairing: AppleTvDevice? = null,
+    val update: UpdateStatus = UpdateStatus.Idle,
     val pairedKeys: Set<String> = emptySet(),
     val settings: AppSettings = AppSettings(),
     /** Every paired device, for the Manage Devices screen — unlike [devices], not tied to a live scan. */
@@ -198,6 +201,8 @@ class RemoteViewModel(
     }
 
     companion object {
+        private const val REDISCOVERY_MS = 4000L
+
         fun factory(app: Application, directKey: String?) = viewModelFactory {
             initializer { RemoteViewModel(app, directKey) }
         }
@@ -267,8 +272,8 @@ class RemoteViewModel(
     /**
      * Offer the keyboard for as long as the TV is asking for text.
      *
-     * Reposted when the field's contents change so the shade reflects what has
-     * landed — which is also what clears the spinner after a direct reply.
+     * Reposted when the field's contents change, which is what clears the
+     * spinner after a direct reply.
      */
     private fun syncKeyboardNotification(state: UiState) {
         val device = (state.screen as? Screen.Remote)?.device
@@ -283,7 +288,7 @@ class RemoteViewModel(
         val prompt = device.name to state.fieldText
         if (prompt == keyboardPrompt) return
         keyboardPrompt = prompt
-        KeyboardNotification.show(getApplication(), device.name, state.fieldText)
+        KeyboardNotification.show(getApplication(), device.name)
     }
 
     private fun handleRemoteCommand(command: RemoteCommand) {
@@ -308,10 +313,35 @@ class RemoteViewModel(
         // first time Settings is opened this session, not just after the
         // user has already visited Manage Devices once.
         refreshManagedDevices()
-        _state.update { it.copy(screen = Screen.Settings) }
+        // An answer from an earlier visit may be out of date by now.
+        _state.update {
+            it.copy(
+                screen = Screen.Settings,
+                update = if (it.update == UpdateStatus.Checking) it.update else UpdateStatus.Idle,
+            )
+        }
     }
 
     fun closeSettings() = _state.update { it.copy(screen = Screen.DeviceList) }
+
+    /** Only ever runs because the user asked: nothing checks in the background. */
+    fun checkForUpdates() {
+        if (_state.value.update == UpdateStatus.Checking) return
+        _state.update { it.copy(update = UpdateStatus.Checking) }
+        netScope.launch {
+            val result = try {
+                if (BuildConfig.BUILD_TYPE == "dev") {
+                    UpdateCheck.dev(GitHubReleases.recentTags(), BuildConfig.VERSION_CODE)
+                } else {
+                    UpdateCheck.release(GitHubReleases.latestTag(), BuildConfig.VERSION_NAME)
+                }
+            } catch (e: Exception) {
+                android.util.Log.w("atv", "update check failed", e)
+                UpdateStatus.Failed
+            }
+            _state.update { it.copy(update = result) }
+        }
+    }
 
     fun setHaptics(enabled: Boolean) {
         settingsStore.setHaptics(enabled)
@@ -478,14 +508,23 @@ class RemoteViewModel(
         _state.update { it.copy(busy = true, error = null) }
         netScope.launch {
             try {
-                val client = CompanionClient(device.address, device.port, netScope)
-                client.connect()
-                pairingSession = client.startPairing(deviceName)
+                val (found, client) = withRediscovery(device, { rediscover(device) }) { target ->
+                    val client = CompanionClient(target.address, target.port, netScope)
+                    try {
+                        client.connect()
+                        pairingSession = client.startPairing(deviceName)
+                        client
+                    } catch (e: Throwable) {
+                        client.close()
+                        throw e
+                    }
+                }
                 pairingClient = client
-                _state.update { it.copy(busy = false, screen = Screen.PinEntry(device)) }
+                _state.update { it.copy(busy = false, screen = Screen.PinEntry(found)) }
             } catch (e: Exception) {
                 closePairing()
-                _state.update { it.copy(busy = false, error = str(R.string.err_pairing_start, e.message ?: "")) }
+                val message = describe(e, ConnectionProblem.whilePairing(e))
+                _state.update { it.copy(busy = false, error = message) }
             }
         }
     }
@@ -505,8 +544,10 @@ class RemoteViewModel(
                 connect(device)
             } catch (e: Exception) {
                 closePairing()
+                val problem = ConnectionProblem.whilePairing(e)
+                val message = describe(e, problem, unknown = R.string.err_pairing_failed)
                 _state.update {
-                    it.copy(busy = false, screen = Screen.DeviceList, error = e.message ?: str(R.string.err_pairing_failed))
+                    it.copy(busy = false, screen = Screen.DeviceList, error = message)
                 }
             }
         }
@@ -526,13 +567,15 @@ class RemoteViewModel(
                 startNowPlaying(device)
             } catch (e: Exception) {
                 closeAirPlayPairing()
+                val problem = ConnectionProblem.whilePairing(e)
+                val message = describe(e, problem, unknown = R.string.err_airplay_pairing_failed)
                 _state.update {
                     it.copy(
                         busy = false,
                         autoConnecting = false,
                         wakeTarget = null,
                         screen = Screen.Remote(device),
-                        error = e.message ?: str(R.string.err_airplay_pairing_failed),
+                        error = message,
                     )
                 }
             }
@@ -607,8 +650,26 @@ class RemoteViewModel(
             _state.update { s -> s.copy(capabilities = caps) }
             if (caps.volume) refreshVolume()
         }
-        r.connect()
+        try {
+            r.connect()
+        } catch (e: Throwable) {
+            r.close()
+            throw e
+        }
         return r
+    }
+
+    /**
+     * Where a saved TV is now: by discovery, or by asking its saved address
+     * directly, which also covers TVs added by IP that discovery cannot see.
+     */
+    private suspend fun rediscover(device: AppleTvDevice): AppleTvDevice? {
+        val key = device.credentialKey
+        val found = runCatching { discovery.scan(REDISCOVERY_MS).firstOrNull { it.credentialKey == key } }
+            .getOrNull()
+            ?: runCatching { UnicastMdns.lookup(device.address)?.takeIf { it.credentialKey == key } }
+                .getOrNull()
+        return found?.let { store.applyDisplayName(it) }
     }
 
     /**
@@ -638,18 +699,20 @@ class RemoteViewModel(
             startNowPlaying(device)
             r
         } catch (e: HapException) {
-            // The TV forgot us while we were connected; the remote screen
-            // is no longer usable, so send the user back to pair again.
+            // The remote screen is no longer usable, so go back to the list
+            // and say why. The pairing stays unless the user replaces it.
             remote = null
-            forgetPairing(known)
+            val problem = ConnectionProblem.whileConnecting(e)
+            val message = describe(e, problem)
+            scan()
             _state.update {
                 it.copy(
                     reconnecting = false,
                     screen = Screen.DeviceList,
-                    error = str(R.string.err_stale_pairing),
+                    error = message.takeIf { problem != ConnectionProblem.PAIRING_REJECTED },
+                    rejectedPairing = known.takeIf { problem == ConnectionProblem.PAIRING_REJECTED },
                 ).withNowPlaying(null)
             }
-            scan()
             null
         } catch (e: Exception) {
             remote = null
@@ -657,6 +720,15 @@ class RemoteViewModel(
             null
         }
     }
+
+    /** The user chose to replace a pairing the TV refused. */
+    fun pairAgain(device: AppleTvDevice) {
+        _state.update { it.copy(rejectedPairing = null) }
+        // Nothing is deleted first: a successful pairing overwrites the old one.
+        startPairing(device)
+    }
+
+    fun keepPairing() = _state.update { it.copy(rejectedPairing = null) }
 
     /** Drop the Companion pairing and stop listing the device as paired. */
     private fun forgetPairing(device: AppleTvDevice) {
@@ -689,17 +761,34 @@ class RemoteViewModel(
 
     private fun friendlyError(e: Throwable): String =
         if (isConnectionLost(e)) str(R.string.err_lost_connection)
-        else e.message ?: str(R.string.err_generic)
+        else describe(e, ConnectionProblem.whileConnecting(e))
+
+    /**
+     * The message for [problem]. The technical detail goes to the log, where it
+     * helps with a bug report, and stays off the screen.
+     */
+    private fun describe(
+        e: Throwable,
+        problem: ConnectionProblem,
+        unknown: Int = R.string.err_generic,
+    ): String {
+        android.util.Log.w("atv", "$problem", e)
+        return str(if (problem == ConnectionProblem.UNKNOWN) unknown else problem.messageRes)
+    }
 
     private fun connect(device: AppleTvDevice) {
         val credentials = store.load(device.credentialKey) ?: run {
             startPairing(device)
             return
         }
-        _state.update { it.copy(busy = true, error = null) }
+        _state.update { it.copy(busy = true, error = null, rejectedPairing = null) }
         netScope.launch {
             try {
-                val r = establish(device, credentials)
+                // A shortcut or widget tap starts from saved details, so this
+                // has to survive a changed port as reconnecting does.
+                val (found, r) = withRediscovery(device, { rediscover(device) }) {
+                    establish(it, credentials)
+                }
                 remote = r
                 // Capabilities arrive during the handshake and the device will
                 // not re-push them, so they survive reconnects to the same
@@ -713,15 +802,15 @@ class RemoteViewModel(
                         autoConnecting = false,
                         wakeTarget = null,
                         capabilities = if (sameDevice) it.capabilities else null,
-                        screen = Screen.Remote(device),
+                        screen = Screen.Remote(found),
                         apps = emptyList(),
                         volume = null,
                         airplayPaired = store.isAirPlayPaired(device.credentialKey),
                     ).withNowPlaying(null)
                 }
-                currentDevice = device
-                store.saveLastDevice(device)
-                store.saveDevice(device)
+                currentDevice = found
+                store.saveLastDevice(found)
+                store.saveDevice(found)
                 AppShortcuts.sync(getApplication(), store)
                 QuickTiles.sync(getApplication(), store)
                 // A widget bound to this device may be showing a stale name
@@ -732,28 +821,29 @@ class RemoteViewModel(
                 // Now-playing must come up on every connect. Previously this
                 // only ran straight after AirPlay pairing, so it silently
                 // stopped working on the next app start.
-                startNowPlaying(device)
+                startNowPlaying(found)
             } catch (e: Exception) {
                 remote = null
-                // Pair-verify only fails when the stored credentials are
-                // unusable — most often because the pairing was removed on
-                // the Apple TV. Drop them so the next tap pairs afresh
-                // instead of failing forever.
-                val stale = e is HapException
-                if (stale) forgetPairing(device)
+                val problem = ConnectionProblem.whileConnecting(e)
+                val message = describe(e, problem, unknown = R.string.err_connect)
+                val rejected = problem == ConnectionProblem.PAIRING_REJECTED
+                // First, because starting a scan clears any error on screen.
+                scan()
                 _state.update {
                     it.copy(
                         busy = false,
                         autoConnecting = false,
-                        // A sleeping Apple TV is the usual reason for a plain
-                        // timeout; offer the wake-and-retry path.
-                        wakeTarget = if (stale) null else device,
+                        // A sleeping Apple TV is the usual reason for no answer;
+                        // offer the wake-and-retry path.
+                        wakeTarget = device.takeIf {
+                            problem == ConnectionProblem.NO_ANSWER ||
+                                problem == ConnectionProblem.UNREACHABLE
+                        },
                         screen = Screen.DeviceList,
-                        error = if (stale) str(R.string.err_stale_pairing)
-                        else str(R.string.err_connect, e.message ?: ""),
+                        error = message.takeUnless { rejected },
+                        rejectedPairing = device.takeIf { rejected },
                     )
                 }
-                scan()
             }
         }
     }
@@ -779,15 +869,17 @@ class RemoteViewModel(
                 // Now-playing is optional; a failure here must not break the
                 // remote, but it must still be visible rather than silent.
                 android.util.Log.w("atv", "now-playing tunnel failed", e)
-                if (e is HapException) {
-                    // The AirPlay pairing is a separate entry on the TV and
-                    // can be removed on its own; put the pair button back.
-                    store.forgetAirPlay(device.credentialKey)
+                val problem = ConnectionProblem.whileConnecting(e)
+                if (problem == ConnectionProblem.PAIRING_REJECTED) {
+                    // The AirPlay pairing is a separate entry on the TV and can
+                    // be removed on its own. Offer the pair button again; the
+                    // saved one is only replaced if the user pairs.
                     _state.update {
                         it.withNowPlaying(null).copy(airplayPaired = false, nowPlayingError = null)
                     }
                 } else {
-                    _state.update { it.withNowPlaying(null).copy(nowPlayingError = e.message) }
+                    val message = str(problem.messageRes)
+                    _state.update { it.withNowPlaying(null).copy(nowPlayingError = message) }
                 }
             }
         }
@@ -807,9 +899,9 @@ class RemoteViewModel(
                 }
             } catch (e: Exception) {
                 closeAirPlayPairing()
-                _state.update {
-                    it.copy(busy = false, error = str(R.string.err_airplay_pairing_start, e.message ?: ""))
-                }
+                val problem = ConnectionProblem.whilePairing(e)
+                val message = describe(e, problem, unknown = R.string.err_airplay_pairing_start)
+                _state.update { it.copy(busy = false, error = message) }
             }
         }
     }
@@ -959,10 +1051,9 @@ class RemoteViewModel(
                     delay(2500)
                     connect(device)
                 }
-                failure is HapException -> {
-                    forgetPairing(device)
-                    _state.update { it.copy(busy = false, error = str(R.string.err_stale_pairing)) }
-                }
+                // A full connect reports it properly, and finds the TV again
+                // if something else now holds its address.
+                failure is HapException -> connect(device)
                 else -> _state.update { it.copy(busy = false, error = str(R.string.wake_failed)) }
             }
         }
@@ -1037,7 +1128,8 @@ class RemoteViewModel(
                     ) else it.copy(fieldText = result)
                 }
             } catch (e: Exception) {
-                _state.update { it.copy(error = e.message) }
+                val message = friendlyError(e)
+                _state.update { it.copy(error = message) }
             }
         }
     }
@@ -1049,7 +1141,8 @@ class RemoteViewModel(
                 val result = withContext(Dispatchers.IO) { r.sendText("", clearPrevious = true) }
                 _state.update { it.copy(fieldText = result) }
             } catch (e: Exception) {
-                _state.update { it.copy(error = e.message) }
+                val message = friendlyError(e)
+                _state.update { it.copy(error = message) }
             }
         }
     }
