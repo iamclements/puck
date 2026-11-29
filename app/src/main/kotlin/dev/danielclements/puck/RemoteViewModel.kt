@@ -22,18 +22,21 @@ import dev.atvremote.protocol.mrp.PlaybackState
 import dev.atvremote.protocol.discovery.AppleTvDevice
 import dev.atvremote.protocol.discovery.UnicastMdns
 import dev.atvremote.protocol.hap.HapException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * How the central touch surface behaves.
@@ -151,12 +154,25 @@ class RemoteViewModel(
     /** Network work outlives individual composables, so it gets its own scope. */
     private val netScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    private var remote: AppleTvRemote? = null
+    /** The Companion connection and everything that depends on it. */
+    private val link = ConnectionLink<AppleTvRemote>(netScope) { it.close() }
+
+    private val remote: AppleTvRemote? get() = link.current
+
+    /**
+     * The newest connection built. Callbacks from any other are ignored, so one
+     * being closed cannot wipe what its replacement has already reported.
+     */
+    @Volatile
+    private var newestRemote: AppleTvRemote? = null
+
+    @Volatile
+    private var ap2: Ap2Session? = null
+    private var nowPlayingJob: Job? = null
 
     /** A built-in fake Apple TV: no network, nothing sent anywhere. */
     private var demo = false
     private var currentDevice: AppleTvDevice? = null
-    private var ap2: Ap2Session? = null
     private var airplayConnection: AirPlayConnection? = null
     private var airplayPairing: AirPlayAuth.AirPlayPairing? = null
     private var pairingClient: CompanionClient? = null
@@ -505,7 +521,7 @@ class RemoteViewModel(
     }
 
     private fun startPairing(device: AppleTvDevice) {
-        _state.update { it.copy(busy = true, error = null) }
+        _state.update { it.copy(busy = true, autoConnecting = false, error = null) }
         netScope.launch {
             try {
                 val (found, client) = withRediscovery(device, { rediscover(device) }) { target ->
@@ -610,10 +626,10 @@ class RemoteViewModel(
         device: AppleTvDevice,
         credentials: dev.atvremote.protocol.hap.Credentials,
     ): AppleTvRemote {
-        remote?.let { runCatching { it.close() } }
-
         val r = AppleTvRemote(device.address, device.port, credentials, netScope, deviceName)
-        r.onDisconnect = {
+        newestRemote = r
+        r.onDisconnect = disconnected@{
+            if (newestRemote !== r) return@disconnected
             // Reflect reality rather than leaving a stale "Connected" label.
             // The next command reconnects on demand.
             //
@@ -631,7 +647,8 @@ class RemoteViewModel(
         // Mirror the first-party remote: when the Apple TV focuses a text
         // field, present the keyboard automatically; dismiss it when focus
         // goes away.
-        r.onTextFocus = { session ->
+        r.onTextFocus = focus@{ session ->
+            if (newestRemote !== r) return@focus
             _state.update { st ->
                 if (session != null) st.copy(
                     keyboardOpen = true,
@@ -646,7 +663,8 @@ class RemoteViewModel(
                 )
             }
         }
-        r.onCapabilities = { caps ->
+        r.onCapabilities = capabilities@{ caps ->
+            if (newestRemote !== r) return@capabilities
             _state.update { s -> s.copy(capabilities = caps) }
             if (caps.volume) refreshVolume()
         }
@@ -675,36 +693,39 @@ class RemoteViewModel(
     /**
      * An Apple TV drops its Companion connection when it sleeps or the network
      * blips. Rather than surfacing a socket error, rebuild the session and let
-     * the caller retry once.
+     * the caller retry once. [stale] is the connection that failed.
      */
-    private suspend fun reconnect(): AppleTvRemote? {
+    private suspend fun reconnect(stale: AppleTvRemote?): AppleTvRemote? {
         val known = currentDevice ?: return null
         val credentials = store.load(known.credentialKey) ?: return null
         _state.update { it.copy(reconnecting = true) }
         return try {
-            // The Apple TV rotates its Companion port, so a cached port is
-            // often already stale by the time we need to reconnect --
-            // connecting to it yields "Connection refused". Rediscover first
-            // and fall back to what we knew if the scan turns up nothing.
-            val device = store.applyDisplayName(
-                runCatching {
-                    discovery.scan(4000).firstOrNull { it.credentialKey == known.credentialKey }
-                }.getOrNull() ?: known,
-            )
+            var opened = false
+            var device = known
+            val r = link.reopen(stale) {
+                // The Apple TV rotates its Companion port, so a cached port is
+                // often already stale by the time we need to reconnect --
+                // connecting to it yields "Connection refused". Rediscover
+                // first and fall back to what we knew if the scan turns up
+                // nothing.
+                device = store.applyDisplayName(
+                    runCatching {
+                        discovery.scan(REDISCOVERY_MS)
+                            .firstOrNull { it.credentialKey == known.credentialKey }
+                    }.getOrNull() ?: known,
+                )
+                opened = true
+                establish(device, credentials)
+            }
             currentDevice = device
-
-            val r = establish(device, credentials)
-            remote = r
             _state.update { it.copy(reconnecting = false, error = null) }
-            startNowPlaying(device)
+            if (opened) startNowPlaying(device)
             r
         } catch (e: HapException) {
             // The remote screen is no longer usable, so go back to the list
             // and say why. The pairing stays unless the user replaces it.
-            remote = null
             val problem = ConnectionProblem.whileConnecting(e)
             val message = describe(e, problem)
-            scan()
             _state.update {
                 it.copy(
                     reconnecting = false,
@@ -713,9 +734,16 @@ class RemoteViewModel(
                     rejectedPairing = known.takeIf { problem == ConnectionProblem.PAIRING_REJECTED },
                 ).withNowPlaying(null)
             }
+            closeSession()
+            // After the state, because starting a scan clears the error.
+            _state.value.error.let { shown ->
+                scan()
+                _state.update { it.copy(error = shown) }
+            }
             null
         } catch (e: Exception) {
-            remote = null
+            // A timeout is a failure to report; being cancelled is not.
+            currentCoroutineContext().ensureActive()
             _state.update { it.copy(reconnecting = false) }
             null
         }
@@ -781,27 +809,36 @@ class RemoteViewModel(
             startPairing(device)
             return
         }
-        _state.update { it.copy(busy = true, error = null, rejectedPairing = null) }
-        netScope.launch {
+        // Anything still connecting, or connected, belongs to an earlier choice.
+        closeSession()
+        // Nothing may reconnect to the previous TV while this one comes up.
+        val previousKey = currentDevice?.credentialKey
+        currentDevice = null
+        _state.update {
+            it.copy(busy = true, error = null, rejectedPairing = null)
+        }
+        link.launch {
             try {
                 // A shortcut or widget tap starts from saved details, so this
                 // has to survive a changed port as reconnecting does.
-                val (found, r) = withRediscovery(device, { rediscover(device) }) {
-                    establish(it, credentials)
-                }
-                remote = r
                 // Capabilities arrive during the handshake and the device will
                 // not re-push them, so they survive reconnects to the same
                 // TV — but they must not leak across to a different device:
                 // stale volume routing would capture the phone's volume keys
-                // for a TV that cannot route them.
-                val sameDevice = currentDevice?.credentialKey == device.credentialKey
+                // for a TV that cannot route them. Cleared before connecting,
+                // so what the new TV reports is not wiped afterwards.
+                if (previousKey != device.credentialKey) {
+                    _state.update { it.copy(capabilities = null) }
+                }
+                val (found, _) = withRediscovery(device, { rediscover(device) }) { target ->
+                    link.open { establish(target, credentials) }
+                }
+                ensureActive()
                 _state.update {
                     it.copy(
                         busy = false,
                         autoConnecting = false,
                         wakeTarget = null,
-                        capabilities = if (sameDevice) it.capabilities else null,
                         screen = Screen.Remote(found),
                         apps = emptyList(),
                         volume = null,
@@ -823,7 +860,7 @@ class RemoteViewModel(
                 // stopped working on the next app start.
                 startNowPlaying(found)
             } catch (e: Exception) {
-                remote = null
+                ensureActive()
                 val problem = ConnectionProblem.whileConnecting(e)
                 val message = describe(e, problem, unknown = R.string.err_connect)
                 val rejected = problem == ConnectionProblem.PAIRING_REJECTED
@@ -848,24 +885,66 @@ class RemoteViewModel(
         }
     }
 
+    /** Give up on a connection still being made: the way out of the startup spinner. */
+    fun cancelConnect() {
+        closeSession()
+        _state.update { it.copy(busy = false, autoConnecting = false) }
+        scan()
+    }
+
+    /** Close both connections and cancel whatever was still bringing them up. */
+    private fun closeSession() {
+        newestRemote = null
+        stopNowPlaying()
+        link.reset()
+        // The closing connection's callbacks are now ignored, so what it
+        // reported about a focused field is cleared here.
+        _state.update {
+            it.copy(
+                keyboardOpen = false,
+                textFieldFocused = false,
+                fieldText = null,
+                checkingField = false,
+                reconnecting = false,
+            )
+        }
+    }
+
+    @Synchronized
+    private fun stopNowPlaying() {
+        nowPlayingJob?.cancel()
+        nowPlayingJob = null
+        ap2?.close()
+        ap2 = null
+    }
+
     // ------------------------------------------------------- now playing
 
     /** Bring up the MRP tunnel if this device has AirPlay credentials. */
+    @Synchronized
     private fun startNowPlaying(device: AppleTvDevice) {
         val credentials = store.loadAirPlay(device.credentialKey) ?: return
-        netScope.launch {
+        stopNowPlaying()
+        nowPlayingJob = link.launch {
+            _state.update { it.copy(nowPlayingError = null) }
+            val session = Ap2Session(device.address, credentials, netScope, deviceName)
             try {
-                ap2?.close()
-                _state.update { it.copy(nowPlayingError = null) }
-                val session = Ap2Session(device.address, credentials, netScope, deviceName)
                 session.onNowPlaying = { np ->
-                    _state.update { it.withNowPlaying(np) }
+                    if (ap2 === session) _state.update { it.withNowPlaying(np) }
                 }
-                session.onDisconnect = { _state.update { it.withNowPlaying(null) } }
+                session.onDisconnect = {
+                    if (ap2 === session) _state.update { it.withNowPlaying(null) }
+                }
+                // Claimed before connecting: updates can arrive during setup.
+                synchronized(this@RemoteViewModel) {
+                    ensureActive()
+                    ap2 = session
+                }
                 session.connect()
-                ap2 = session
+                ensureActive()
             } catch (e: Exception) {
-                ap2 = null
+                session.close()
+                ensureActive()
                 // Now-playing is optional; a failure here must not break the
                 // remote, but it must still be visible rather than silent.
                 android.util.Log.w("atv", "now-playing tunnel failed", e)
@@ -914,25 +993,23 @@ class RemoteViewModel(
 
     fun disconnect() {
         demo = false
-        netScope.launch {
-            runCatching { remote?.close() }
-            runCatching { ap2?.close() }
-            remote = null
-            ap2 = null
-            _state.update {
-                it.copy(
-                    screen = Screen.DeviceList,
-                    apps = emptyList(),
-                    volume = null,
-                ).withNowPlaying(null)
-            }
+        closeSession()
+        _state.update {
+            it.copy(
+                screen = Screen.DeviceList,
+                busy = false,
+                autoConnecting = false,
+                capabilities = null,
+                apps = emptyList(),
+                volume = null,
+            ).withNowPlaying(null)
         }
     }
 
     // ------------------------------------------------------------- commands
 
     /**
-     * Fire-and-forget command.
+     * Fire-and-forget command, run after every command sent before it.
      *
      * If the connection has died since the last command — which an Apple TV
      * does routinely when it sleeps — reconnect and retry once before
@@ -940,29 +1017,35 @@ class RemoteViewModel(
      */
     private fun command(block: suspend AppleTvRemote.() -> Unit) {
         if (demo) return
-        netScope.launch {
+        link.submit {
             val r = remote
             try {
                 if (r == null) throw java.io.IOException("not connected")
-                withContext(Dispatchers.IO) { r.block() }
+                r.block()
             } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
                 if (!isConnectionLost(e)) {
                     _state.update { it.copy(error = friendlyError(e)) }
-                    return@launch
+                    return@submit
                 }
-                val revived = reconnect()
+                val revived = reconnect(r)
                 if (revived == null) {
+                    // Presses queued behind this one would each try again, and
+                    // then land long after they were meant.
+                    link.dropPending()
                     // reconnect() has already explained a rejected pairing
                     // and left the remote screen; don't paper over that.
                     if (_state.value.screen is Screen.Remote) {
                         _state.update { it.copy(error = friendlyError(e)) }
                     }
-                    return@launch
+                    return@submit
                 }
-                runCatching { withContext(Dispatchers.IO) { revived.block() } }
-                    .onFailure { retryFailure ->
-                        _state.update { it.copy(error = friendlyError(retryFailure)) }
-                    }
+                try {
+                    revived.block()
+                } catch (retryFailure: Exception) {
+                    currentCoroutineContext().ensureActive()
+                    _state.update { it.copy(error = friendlyError(retryFailure)) }
+                }
             }
         }
     }
@@ -1034,7 +1117,7 @@ class RemoteViewModel(
     fun wakeDevice(device: AppleTvDevice) {
         val credentials = store.load(device.credentialKey) ?: return
         _state.update { it.copy(busy = true, error = null, wakeTarget = null) }
-        netScope.launch {
+        link.launch {
             val result = runCatching {
                 val client = CompanionClient(device.address, device.port, netScope)
                 try {
@@ -1045,6 +1128,7 @@ class RemoteViewModel(
                     client.close()
                 }
             }
+            ensureActive()
             val failure = result.exceptionOrNull()
             when {
                 failure == null -> {
@@ -1089,8 +1173,9 @@ class RemoteViewModel(
 
     private fun refreshVolume() {
         val r = remote ?: return
-        netScope.launch {
+        link.launch {
             val v = runCatching { r.getVolume() }.getOrNull()
+            ensureActive()
             _state.update { it.copy(volume = v) }
         }
     }
@@ -1107,8 +1192,9 @@ class RemoteViewModel(
     private fun refreshTextField() {
         val r = remote ?: return
         _state.update { it.copy(checkingField = true) }
-        netScope.launch {
+        link.launch {
             val session = runCatching { r.textInputSession() }.getOrNull()
+            ensureActive()
             _state.update {
                 it.copy(checkingField = false, fieldText = session?.textBeforeCursor)
             }
@@ -1116,11 +1202,13 @@ class RemoteViewModel(
     }
 
     fun sendText(text: String) {
-        val r = remote ?: return
         if (text.isEmpty()) return
-        netScope.launch {
+        // Queued, so a press sent after the text cannot arrive before it. Not
+        // retried: a send that half worked would type the text twice.
+        link.submit {
+            val r = remote ?: return@submit
             try {
-                val result = withContext(Dispatchers.IO) { r.sendText(text) }
+                val result = r.sendText(text)
                 _state.update {
                     if (result == null) it.copy(
                         fieldText = null,
@@ -1128,6 +1216,7 @@ class RemoteViewModel(
                     ) else it.copy(fieldText = result)
                 }
             } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
                 val message = friendlyError(e)
                 _state.update { it.copy(error = message) }
             }
@@ -1135,12 +1224,13 @@ class RemoteViewModel(
     }
 
     fun clearText() {
-        val r = remote ?: return
-        netScope.launch {
+        link.submit {
+            val r = remote ?: return@submit
             try {
-                val result = withContext(Dispatchers.IO) { r.sendText("", clearPrevious = true) }
+                val result = r.sendText("", clearPrevious = true)
                 _state.update { it.copy(fieldText = result) }
             } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
                 val message = friendlyError(e)
                 _state.update { it.copy(error = message) }
             }
@@ -1158,6 +1248,7 @@ class RemoteViewModel(
      * except what is purely local: play/pause, the scrubber and mute.
      */
     fun startDemo() {
+        closeSession()
         demo = true
         val device = AppleTvDevice("Demo Apple TV", "0.0.0.0", 0, "AppleTV14,1", "puck-demo")
         val apps = listOf(
@@ -1222,8 +1313,9 @@ class RemoteViewModel(
 
     fun loadApps() {
         val r = remote ?: return
-        netScope.launch {
+        link.launch {
             val apps = runCatching { r.listApps() }.getOrDefault(emptyList())
+            ensureActive()
             _state.update { it.copy(apps = apps) }
         }
     }
@@ -1278,8 +1370,7 @@ class RemoteViewModel(
         notificationRunning = false
         keyboardPrompt = null
         KeyboardNotification.hide(getApplication())
-        runCatching { remote?.close() }
-        runCatching { ap2?.close() }
+        runCatching { closeSession() }
         closePairing()
         closeAirPlayPairing()
         netScope.coroutineContext[kotlinx.coroutines.Job]?.cancel()

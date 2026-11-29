@@ -2,6 +2,7 @@ package dev.danielclements.puck
 
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.toggleable
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -121,8 +122,18 @@ fun DeviceListScreen(state: UiState, vm: RemoteViewModel) {
         }
 
         if (state.autoConnecting) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            // Back is the same way out as the button.
+            BackHandler { vm.cancelConnect() }
+            Column(
+                Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
                 CircularProgressIndicator()
+                Spacer(Modifier.height(24.dp))
+                TextButton(onClick = { vm.cancelConnect() }) {
+                    Text(stringResource(R.string.cancel), style = PuckText.rowTitle)
+                }
             }
             return
         }
