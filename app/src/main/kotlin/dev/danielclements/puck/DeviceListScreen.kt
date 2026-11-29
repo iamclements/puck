@@ -388,7 +388,7 @@ fun ErrorBanner(message: String, onDismiss: () -> Unit) {
     }
 }
 
-/** The one primary CTA on a screen — DESIGN_SPEC.md §2's fixed primary role. */
+/** The one primary CTA on a screen, in the fixed primary role. */
 @Composable
 private fun PuckPrimaryButton(onClick: () -> Unit, enabled: Boolean, text: String) {
     val scheme = MaterialTheme.colorScheme

@@ -21,8 +21,9 @@ Changelog: https://github.com/iamclements/puck/releases
 
 # The Apple TV never sends app artwork for its app drawer, so the drawer
 # looks each bundle id up against Apple's public iTunes Search API — the
-# only network request this app makes beyond the LAN traffic to the Apple TV
-# itself. See PRIVACY.md and the README's Security section for the full
+# only request an F-Droid install makes on its own beyond the LAN traffic to
+# the Apple TV itself (the GitHub update check is hidden when F-Droid did the
+# installing). See PRIVACY.md and the README's Security section for the full
 # accounting. Flagged here per F-Droid's inclusion policy on apps that talk
 # to a non-free network service, even an unauthenticated public one.
 AntiFeatures:

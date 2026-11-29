@@ -53,7 +53,7 @@ import androidx.compose.ui.window.DialogProperties
 /**
  * A round "puck" button: [Modifier.raised] plus a click target. Used for the
  * header back button, transport pucks, skip buttons, the send button — every
- * circular control in DESIGN_SPEC.md §6.
+ * circular control in the app.
  */
 @Composable
 fun PuckRoundButton(
@@ -86,7 +86,7 @@ fun PuckRoundButton(
 
 /**
  * The recessed pill that holds the header's keyboard/apps/power buttons, and
- * the landscape rail's keyboard/power pair (DESIGN_SPEC.md §6.1).
+ * the landscape rail's keyboard/power pair.
  */
 @Composable
 fun PuckActionTray(
@@ -128,7 +128,7 @@ fun PuckTrayIconButton(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        // Not a fixed `primary` role (DESIGN_SPEC.md §2) — this toggle has no
+        // Not a fixed `primary` role — this toggle has no
         // mockup reference, so it stays neutral rather than borrowing primary.
         CompositionLocalProvider(
             LocalContentColor provides if (active) MaterialTheme.colorScheme.onSurface else contentColor,
@@ -185,7 +185,7 @@ private fun PuckRockerHalf(
     }
 }
 
-/** Switch matching DESIGN_SPEC.md §6.6: 58×34 track, 26dp thumb, 150ms spring. */
+/** The app's switch: 58×34 track, 26dp thumb, 150ms spring. */
 @Composable
 fun PuckSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
@@ -223,7 +223,7 @@ fun PuckSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: M
     }
 }
 
-/** The 3-segment Low/Medium/High-style picker (DESIGN_SPEC.md §6.6). */
+/** The 3-segment Low/Medium/High-style picker. */
 @Composable
 fun <T> PuckSegmentedPicker(
     options: List<T>,
@@ -290,7 +290,7 @@ fun <T> PuckSegmentedPicker(
 }
 
 /**
- * The custom bottom-anchored dialog card (DESIGN_SPEC.md §6.6): 12dp margin,
+ * The custom bottom-anchored dialog card: 12dp margin,
  * 36dp radius, [PuckExtendedColors.raised] fill, no default Material dialog
  * chrome.
  */

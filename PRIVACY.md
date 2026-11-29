@@ -16,7 +16,7 @@ collects anything about you or how you use the app.
 
 Everything below is kept on your phone, in storage private to the app. None of
 it is sent to any server Puck controls, because there is no such server.
-Android backups are disabled in the app.
+The app turns off Android's cloud backup and device-to-device transfer.
 
 - **Pairing credentials** for each Apple TV are **encrypted** with a key held in
   the Android Keystore (non-extractable on most devices). The app doesn't send
@@ -73,7 +73,8 @@ Android backups are disabled in the app.
 - The **keyboard notification** appears when the Apple TV asks for text. It
   names the TV but never shows what's already typed there. You can reply from
   it without unlocking, so **anyone holding your phone can type on the TV**
-  while it's showing. To prevent that, turn off the "keyboard" notifications for
+  while it's showing. To prevent that, turn on **Unlock to type** in Puck's
+  settings (Android 12 and later), or turn off the "keyboard" notifications for
   Puck in Android's settings.
 
 ## Permissions
@@ -83,7 +84,7 @@ Android backups are disabled in the app.
 | Internet, network/Wi-Fi state | Talk to your Apple TV on the local network, download app icons from Apple, and check for updates when you ask |
 | Local network (Android 17+) | Lets Puck reach your Apple TV on your Wi-Fi; no location access |
 | Notifications | The now-playing media notification and the keyboard reply prompt |
-| Foreground service (media playback) | Keeps the connection to your Apple TV alive while the now-playing notification is shown |
+| Foreground service (media playback) | Keeps the connection to your Apple TV alive while the now-playing notification is shown. Puck disconnects after ten minutes off screen with nothing playing |
 
 ## Third-party services
 

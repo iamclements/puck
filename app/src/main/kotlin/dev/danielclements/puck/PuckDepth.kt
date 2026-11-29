@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Depth from tone, not drop shadows (DESIGN_SPEC.md §5 — "every control is a
+ * Depth from tone, not drop shadows ("every control is a
  * disc you can feel"). Raised = one container tone up, a 1dp top highlight,
  * one short soft shadow; sinks toward [PuckExtendedColors.well] on press.
  * Recessed = [PuckExtendedColors.well] fill, inner top shadow, faint inner
@@ -75,7 +75,7 @@ fun Modifier.recessed(shape: Shape, fill: Color? = null): Modifier = composed {
 }
 
 /**
- * Everything the trackpad drawing layer needs (DESIGN_SPEC.md §6.2). Purely
+ * Everything the trackpad drawing layer needs. Purely
  * presentational — the gesture handling that produces [touch]/[trail]/
  * [centerPressed] is unchanged in [TouchPad].
  */
@@ -87,7 +87,7 @@ data class TrackpadVisualState(
     val centerPressed: Boolean,
 )
 
-/** Draws the trackpad's "disc system" layers (DESIGN_SPEC.md §6.2), back to front. */
+/** Draws the trackpad's "disc system" layers, back to front. */
 fun DrawScope.drawTrackpad(
     s: TrackpadVisualState,
     scheme: ColorScheme,
