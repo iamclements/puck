@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Same as widget_room_card for heights under 76dp: smaller tile, no secondary line, 44dp discs in full-height columns. -->
+<!-- Same as widget_room_card for heights under 76dp: smaller tile and no secondary line. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent"
     android:background="@drawable/w_bg_card" android:orientation="horizontal" android:gravity="center_vertical"
     android:padding="8dp">
@@ -32,27 +32,5 @@
                 android:fontFamily="sans-serif-medium" android:textSize="14sp" android:maxLines="1" android:ellipsize="end"
                 android:includeFontPadding="false" android:gravity="start" android:textColor="@color/puck_w_c_name"  tools:text="Living Room" />
         </LinearLayout>
-    </LinearLayout>
-    <FrameLayout android:id="@+id/w_play" android:layout_width="52dp" android:layout_height="match_parent" android:visibility="gone"
-        android:layout_marginStart="4dp">
-        <FrameLayout android:layout_width="44dp" android:layout_height="44dp" android:layout_gravity="center" android:background="@drawable/w_disc_hero">
-            <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center"
-                android:src="@drawable/ic_w_play_pause" android:tint="@color/puck_w_on_hero" android:importantForAccessibility="no" />
-        </FrameLayout>
-    </FrameLayout>
-    <LinearLayout android:id="@+id/w_rocker" android:layout_width="wrap_content" android:layout_height="match_parent"
-        android:orientation="horizontal" android:visibility="gone">
-        <FrameLayout android:id="@+id/w_vol_down" android:layout_width="48dp" android:layout_height="match_parent">
-            <FrameLayout android:layout_width="44dp" android:layout_height="44dp" android:layout_gravity="center" android:background="@drawable/w_disc_button">
-                <ImageView android:layout_width="20dp" android:layout_height="20dp" android:layout_gravity="center"
-                    android:src="@drawable/ic_w_minus" android:tint="@color/puck_w_on_button" android:importantForAccessibility="no" />
-            </FrameLayout>
-        </FrameLayout>
-        <FrameLayout android:id="@+id/w_vol_up" android:layout_width="48dp" android:layout_height="match_parent">
-            <FrameLayout android:layout_width="44dp" android:layout_height="44dp" android:layout_gravity="center" android:background="@drawable/w_disc_button">
-                <ImageView android:layout_width="20dp" android:layout_height="20dp" android:layout_gravity="center"
-                    android:src="@drawable/ic_w_plus" android:tint="@color/puck_w_on_button" android:importantForAccessibility="no" />
-            </FrameLayout>
-        </FrameLayout>
     </LinearLayout>
 </LinearLayout>
