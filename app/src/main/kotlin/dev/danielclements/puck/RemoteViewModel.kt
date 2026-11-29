@@ -35,6 +35,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -83,6 +85,8 @@ data class UiState(
     val airplayPaired: Boolean = false,
     val nowPlayingError: String? = null,
     val reconnecting: Boolean = false,
+    /** Disconnected to save battery while in the background; the remote stays up. */
+    val suspended: Boolean = false,
     /** True while the one-shot startup auto-connect is in flight. */
     val autoConnecting: Boolean = false,
     /** The device to offer a wake-and-retry for after a failed connect. */
@@ -172,6 +176,8 @@ class RemoteViewModel(
     private var ap2: Ap2Session? = null
     private var nowPlayingJob: Job? = null
 
+    private val foreground = MutableStateFlow(true)
+
     /** A built-in fake Apple TV: no network, nothing sent anywhere. */
     private var demo = false
     private var currentDevice: AppleTvDevice? = null
@@ -208,6 +214,7 @@ class RemoteViewModel(
             }
         }
         viewModelScope.launch { _state.collect(::syncKeyboardNotification) }
+        suspendWhenIdle()
         drainTouchInput()
         AppShortcuts.sync(app, store)
         QuickTiles.sync(app, store)
@@ -232,6 +239,7 @@ class RemoteViewModel(
 
     private fun notificationInputs(state: UiState): List<Any?> = listOf(
         (state.screen as? Screen.Remote)?.device?.name,
+        state.suspended,
         state.nowPlaying,
         state.playhead,
         state.playheadAt,
@@ -256,7 +264,7 @@ class RemoteViewModel(
     private fun syncNotification(state: UiState) {
         // The demo never posts a media notification or starts the service.
         if (demo) return
-        val device = (state.screen as? Screen.Remote)?.device
+        val device = (state.screen as? Screen.Remote)?.device?.takeUnless { state.suspended }
         if (device == null) {
             // A null snapshot is the service's cue to stop itself.
             if (notificationRunning) {
@@ -319,6 +327,38 @@ class RemoteViewModel(
         if (prompt == keyboardPrompt) return
         keyboardPrompt = prompt
         KeyboardNotification.show(getApplication(), device.name)
+    }
+
+    // ------------------------------------------------------------- idle
+
+    /** The activity coming and going, which decides when an idle remote lets go. */
+    fun setForeground(visible: Boolean) {
+        foreground.value = visible
+        if (visible && _state.value.suspended) link.submit { reconnect(null) }
+    }
+
+    /**
+     * A connection nobody is using costs battery: AirPlay needs a request every
+     * two seconds. Off screen with nothing playing for a while, let it go and
+     * come back when the app does.
+     */
+    private fun suspendWhenIdle() {
+        viewModelScope.launch {
+            combine(foreground, _state) { visible, s ->
+                IdlePolicy.isIdle(
+                    foreground = visible,
+                    onRemote = s.screen is Screen.Remote && !s.suspended && !demo,
+                    playing = s.nowPlaying?.playbackState == PlaybackState.PLAYING,
+                    awaitingText = s.textFieldFocused,
+                )
+            }.distinctUntilChanged().collectLatest { idle ->
+                if (!idle) return@collectLatest
+                delay(IdlePolicy.TIMEOUT_MS)
+                // Capabilities are kept: this is the same TV, coming back.
+                _state.update { it.copy(suspended = true).withNowPlaying(null) }
+                closeSession()
+            }
+        }
     }
 
     private fun handleRemoteCommand(command: RemoteCommand) {
@@ -726,7 +766,7 @@ class RemoteViewModel(
                 establish(device, credentials)
             }
             currentDevice = device
-            _state.update { it.copy(reconnecting = false, error = null) }
+            _state.update { it.copy(reconnecting = false, suspended = false, error = null) }
             if (opened) startNowPlaying(device)
             r
         } catch (e: HapException) {
@@ -737,6 +777,7 @@ class RemoteViewModel(
             _state.update {
                 it.copy(
                     reconnecting = false,
+                    suspended = false,
                     screen = Screen.DeviceList,
                     error = message.takeIf { problem != ConnectionProblem.PAIRING_REJECTED },
                     rejectedPairing = known.takeIf { problem == ConnectionProblem.PAIRING_REJECTED },
@@ -752,7 +793,7 @@ class RemoteViewModel(
         } catch (e: Exception) {
             // A timeout is a failure to report; being cancelled is not.
             currentCoroutineContext().ensureActive()
-            _state.update { it.copy(reconnecting = false) }
+            _state.update { it.copy(reconnecting = false, suspended = false) }
             null
         }
     }
@@ -829,7 +870,7 @@ class RemoteViewModel(
         val previousKey = currentDevice?.credentialKey
         currentDevice = null
         _state.update {
-            it.copy(busy = true, error = null, rejectedPairing = null)
+            it.copy(busy = true, suspended = false, error = null, rejectedPairing = null)
         }
         link.launch {
             try {
@@ -1013,6 +1054,7 @@ class RemoteViewModel(
                 screen = Screen.DeviceList,
                 busy = false,
                 autoConnecting = false,
+                suspended = false,
                 capabilities = null,
                 apps = emptyList(),
                 volume = null,

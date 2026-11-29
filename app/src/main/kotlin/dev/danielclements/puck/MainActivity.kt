@@ -79,6 +79,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        vm.setForeground(true)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        vm.setForeground(false)
+    }
+
     /**
      * While the remote is on screen and the TV can route volume, the phone's
      * volume keys drive the TV's volume instead of the phone's. Key repeats
