@@ -82,9 +82,11 @@ Outside the app window
   QuickTiles.kt             Offers only as many tile slots as there are TVs
 
 Other
+  AppleTvModels.kt          Maps Apple TV model codes to friendly generation names
   AppIcons.kt               App Store artwork lookup and disk cache
   SystemAppIcons.kt         Bundled artwork for Apple's own apps
   Artwork.kt                Decodes now-playing artwork off the main thread
+  GitHubReleases.kt         Queries GitHub's public releases API when asked
   UpdateCheck.kt            Compares this build with GitHub's releases
   ReportProblem.kt          The pre-filled issue behind Report a problem
 ```
