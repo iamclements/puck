@@ -11,10 +11,12 @@
 # scratch. See https://f-droid.org/docs/Submitting_to_F-Droid_Quick_Start_Guide/
 
 Categories:
+  - Connectivity
   - Multimedia
   - System
 License: Apache-2.0
 AuthorName: Daniel Clements
+WebSite: https://github.com/iamclements/puck
 SourceCode: https://github.com/iamclements/puck
 IssueTracker: https://github.com/iamclements/puck/issues
 Changelog: https://github.com/iamclements/puck/releases
@@ -27,30 +29,13 @@ Changelog: https://github.com/iamclements/puck/releases
 # accounting. Flagged here per F-Droid's inclusion policy on apps that talk
 # to a non-free network service, even an unauthenticated public one.
 AntiFeatures:
-  - NonFreeNet
+  NonFreeNet:
+    en-US: Looks up tvOS app icons for the app drawer from Apple's public iTunes Search API.
 
+# Title, Summary, Description, Changelogs, icon, feature graphic, and
+# screenshots are maintained in fastlane/metadata/android/en-US/ rather than
+# duplicated here.
 AutoName: Puck
-Summary: Remote control for Apple TV
-Description: |-
-    An open-source Android remote for Apple TV, built to control more than
-    one of them. Speaks Apple's Companion Link protocol natively in Kotlin —
-    no companion server, no bridge, nothing else to run.
-
-    * A plain glass trackpad (tap an edge to step, hold to repeat, swipe to
-      pan and scroll) or, in Settings, a classic D-pad
-    * Back, Home, Play/Pause, volume, and Power (tap for Control
-      Centre, hold to wake)
-    * App drawer with real tvOS app icons
-    * Text entry from your phone's keyboard, with a lock-screen reply prompt
-    * Now Playing: artwork, scrubber, skip, volume
-    * Media notification with full transport controls
-    * Home-screen widgets that open a TV's remote (one TV, or all your TVs)
-      and a Quick Settings tile for each saved Apple TV
-    * Material You dynamic colour on Android 12+
-
-    Not affiliated with, authorized by, or endorsed by Apple Inc. "Apple",
-    "Apple TV", "AirPlay" and "Siri" are trademarks of Apple Inc., used here
-    solely to describe compatibility.
 
 RepoType: git
 Repo: https://github.com/iamclements/puck.git
@@ -62,8 +47,9 @@ Builds:
     subdir: app
     gradle:
       - yes
+    output: build/outputs/apk/release/puck-*.apk
 
-AutoUpdateMode: Version
+AutoUpdateMode: Version v%v
 # Release tags only; dev pre-releases are tagged dev-N and must not be built.
 UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
 CurrentVersion: '1.6.0'

@@ -59,6 +59,11 @@ android {
                 "proguard-rules.pro",
             )
             buildConfigField("boolean", "WIRE_LOGGING", "false")
+            // AGP 8.3+ embeds git state in META-INF/version-control-info.textproto
+            // by default, which breaks byte-for-byte reproducible builds.
+            vcsInfo {
+                include = false
+            }
             signingConfig = signingConfigs.findByName("release")
         }
         // The "dev" environment: a release-identical (minified) build that
