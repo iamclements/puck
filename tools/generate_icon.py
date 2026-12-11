@@ -1,61 +1,95 @@
-# Build the launcher-icon path once, then emit it as both an Android vector
-# drawable and an SVG, so the shipped XML can be verified by rendering.
+"""Generate Puck's adaptive launcher icon drawables and a preview SVG.
+
+Every element sits on the vertical axis (x = 54) or is symmetric about it, so
+the mark is optically centred in circle, squircle, and square launcher masks.
+"""
 import os
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-VIEW = 108.0        # adaptive icon viewport (dp)
-VISIBLE = 72.0      # diameter the launcher actually shows
+# Base geometry on a 512x512 grid, scaled to a 46dp pill on a 108dp canvas.
+SCALE = 46.0 / 344.0
+CX, CY = 54.0, 54.0
 
-BODY_W = VISIBLE * 0.235
-BODY_H = VISIBLE * 0.62
-X0 = (VIEW - BODY_W) / 2
-Y0 = (VIEW - BODY_H) / 2
-X1, Y1 = X0 + BODY_W, Y0 + BODY_H
+PILL_W, PILL_H, PILL_R = 136.0 * SCALE, 344.0 * SCALE, 50.0 * SCALE
+PAD_CY, PAD_R = -104.0 * SCALE, 50.0 * SCALE
+DISC_R = PAD_R * 0.56
+DOT_R = 14.0 * SCALE
+COLS = (-30.0 * SCALE, 30.0 * SCALE)
+ROWS = (-14.0 * SCALE, 34.0 * SCALE, 82.0 * SCALE)
+CAP_X, CAP_Y0, CAP_Y1, CAP_R = (
+    30.0 * SCALE,
+    20.0 * SCALE,
+    96.0 * SCALE,
+    14.0 * SCALE,
+)
 
-def f(v):
-    return f"{v:.2f}".rstrip("0").rstrip(".")
 
-def rrect(x0, y0, x1, y1, r):
+def _circle(cx, cy, r):
     return (
-        f"M{f(x0+r)},{f(y0)} H{f(x1-r)} A{f(r)},{f(r)} 0 0 1 {f(x1)},{f(y0+r)} "
-        f"V{f(y1-r)} A{f(r)},{f(r)} 0 0 1 {f(x1-r)},{f(y1)} H{f(x0+r)} "
-        f"A{f(r)},{f(r)} 0 0 1 {f(x0)},{f(y1-r)} V{f(y0+r)} "
-        f"A{f(r)},{f(r)} 0 0 1 {f(x0+r)},{f(y0)} Z"
+        f"M{cx - r:.2f},{cy:.2f} a{r:.2f},{r:.2f} 0 1 0 {2 * r:.2f},0 "
+        f"a{r:.2f},{r:.2f} 0 1 0 {-2 * r:.2f},0 Z"
     )
 
-def circle(cx, cy, r):
+
+def _rrect(x, y, w, h, r):
     return (
-        f"M{f(cx-r)},{f(cy)} A{f(r)},{f(r)} 0 1 0 {f(cx+r)},{f(cy)} "
-        f"A{f(r)},{f(r)} 0 1 0 {f(cx-r)},{f(cy)} Z"
+        f"M{x + r:.2f},{y:.2f} H{x + w - r:.2f} A{r:.2f},{r:.2f} 0 0 1 {x + w:.2f},{y + r:.2f} "
+        f"V{y + h - r:.2f} A{r:.2f},{r:.2f} 0 0 1 {x + w - r:.2f},{y + h:.2f} "
+        f"H{x + r:.2f} A{r:.2f},{r:.2f} 0 0 1 {x:.2f},{y + h - r:.2f} "
+        f"V{y + r:.2f} A{r:.2f},{r:.2f} 0 0 1 {x + r:.2f},{y:.2f} Z"
     )
 
-def rel(rx, ry):
-    return X0 + rx * BODY_W, Y0 + ry * BODY_H
 
-parts = [rrect(X0, Y0, X1, Y1, BODY_W * 0.30)]
+pill = _rrect(CX - PILL_W / 2, CY - PILL_H / 2, PILL_W, PILL_H, PILL_R)
+holes = [
+    _circle(CX, CY + PAD_CY, PAD_R),
+    _circle(CX + COLS[0], CY + ROWS[0], DOT_R),
+    _circle(CX + COLS[1], CY + ROWS[0], DOT_R),
+    _circle(CX + COLS[0], CY + ROWS[1], DOT_R),
+    _circle(CX + COLS[0], CY + ROWS[2], DOT_R),
+    _rrect(CX + CAP_X - CAP_R, CY + CAP_Y0, 2 * CAP_R, CAP_Y1 - CAP_Y0, CAP_R),
+]
+glyph = pill + " " + " ".join(holes)
+disc = _circle(CX, CY + PAD_CY, DISC_R)
 
-# Clickpad
-cx, cy = rel(0.465, 0.229)
-parts.append(circle(cx, cy, 0.37 * BODY_W))
-
-# Two buttons under the pad, then the left column
-dot_r = 0.113 * BODY_W
-for rx, ry in [(0.296, 0.466), (0.661, 0.466), (0.296, 0.598), (0.296, 0.729)]:
-    bx, by = rel(rx, ry)
-    parts.append(circle(bx, by, dot_r))
-
-# Volume rocker
-ax, ay = rel(0.557, 0.559)
-bx, by = rel(0.783, 0.788)
-parts.append(rrect(ax, ay, bx, by, (bx - ax) / 2))
-
-path = " ".join(parts)
-
-vector = f'''<?xml version="1.0" encoding="utf-8"?>
+foreground = f'''<?xml version="1.0" encoding="utf-8"?>
 <!--
-  Siri Remote silhouette. Buttons are cut out with evenOdd so the adaptive
-  icon's background colour shows through them.
+  Puck remote-pill mark matching the store listing icon: symmetric about
+  x = 54, subtle #FFFFFF -> #E8E9F0 vertical sheen, buttons cut out with
+  evenOdd, and the #AAC7FF accent disc centred in the clickpad ring.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillType="evenOdd"
+        android:pathData="{glyph}">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="54"
+                android:startY="31"
+                android:endX="54"
+                android:endY="77">
+                <item android:offset="0" android:color="#FFFFFFFF" />
+                <item android:offset="1" android:color="#FFE8E9F0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#AAC7FF"
+        android:pathData="{disc}" />
+</vector>
+'''
+
+monochrome = f'''<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Flat single-colour silhouette for Android 13+ themed icons. Same symmetric
+  x = 54 geometry as ic_launcher_foreground without the colour disc accent.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
@@ -65,20 +99,68 @@ vector = f'''<?xml version="1.0" encoding="utf-8"?>
     <path
         android:fillColor="#FFFFFF"
         android:fillType="evenOdd"
-        android:pathData="{path}" />
+        android:pathData="{glyph}" />
+</vector>
+'''
+
+background = '''<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Adaptive icon background matching the store icon: #121316 charcoal base with
+  the subtle #2A2C31 radial lift behind the mark.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#121316"
+        android:pathData="M0,0 H108 V108 H0 Z" />
+    <path android:pathData="M0,0 H108 V108 H0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="54"
+                android:centerY="48.09"
+                android:gradientRadius="42.19">
+                <item android:offset="0" android:color="#D92A2C31" />
+                <item android:offset="1" android:color="#002A2C31" />
+            </gradient>
+        </aapt:attr>
+    </path>
 </vector>
 '''
 
 svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="432" height="432" viewBox="0 0 108 108">
-  <rect width="108" height="108" fill="#101014"/>
-  <path fill="#FFFFFF" fill-rule="evenodd" d="{path}"/>
+  <defs>
+    <radialGradient id="lift" cx="54" cy="48.09" r="42.19" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2A2C31" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#2A2C31" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="face" x1="54" y1="31" x2="54" y2="77" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E8E9F0"/>
+    </linearGradient>
+  </defs>
+  <rect width="108" height="108" fill="#121316"/>
+  <rect width="108" height="108" fill="url(#lift)"/>
+  <path fill="url(#face)" fill-rule="evenodd" d="{glyph}"/>
+  <path fill="#AAC7FF" d="{disc}"/>
 </svg>
 '''
 
-drawable_path = os.path.join(REPO_ROOT, "app/src/main/res/drawable/ic_launcher_foreground.xml")
+drawables = os.path.join(REPO_ROOT, "app/src/main/res/drawable")
+fg_path = os.path.join(drawables, "ic_launcher_foreground.xml")
+mono_path = os.path.join(drawables, "ic_launcher_monochrome.xml")
+bg_path = os.path.join(drawables, "ic_launcher_background.xml")
 svg_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "icon_check.svg")
-open(drawable_path, "w").write(vector)
+
+open(fg_path, "w").write(foreground)
+open(mono_path, "w").write(monochrome)
+open(bg_path, "w").write(background)
 open(svg_path, "w").write(svg)
-print(f"path length: {len(path)} chars")
-print(f"wrote {drawable_path}")
+print(f"wrote {fg_path}")
+print(f"wrote {mono_path}")
+print(f"wrote {bg_path}")
 print(f"wrote {svg_path}")

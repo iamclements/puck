@@ -19,20 +19,26 @@ python -m venv venv && ./venv/bin/pip install pyatv
 The committed vectors are the ones the test suite runs against; regenerate them
 only if you intend to review the diff.
 
-## Launcher icon
+## Icons
 
-`generate_icon.py` emits the adaptive-icon vector drawable and an equivalent
-SVG. Android vector XML cannot be previewed directly, so rendering the SVG is
-how the shipped drawable gets visually verified.
+- `generate_icon.py` emits the adaptive-icon vector drawable and an equivalent
+  SVG (`tools/icon_check.svg`). Android vector XML cannot be previewed directly,
+  so rendering the SVG is how the shipped drawable gets visually verified.
+- `preview_icon.py` renders launcher-icon colour and mask previews to
+  `tools/icon_preview.png` (requires Pillow).
+- `generate_app_icons.py` generates the bundled 5:3 vector drawables for Apple's
+  built-in tvOS apps (`ic_app_*.xml`).
 
 ```bash
-python tools/generate_icon.py
+python3 tools/generate_icon.py
 ```
 
 ## Release tooling
 
-Used by the GitHub workflows; both can be run locally.
+Used by the GitHub workflows; all can be run locally.
 
+- `tag_dev.sh` tags the tip of `dev` as `dev-N` and pushes the tag to cut a
+  Puck Dev pre-release (`tools/tag_dev.sh --dry` to preview).
 - `check_release.py` guards a production tag before anything is built: it must
   be `vX.Y.Z`, on `main`, equal to `versionName`, with a higher `versionCode`
   than the previous release. `TAG=v1.4.2 python3 tools/check_release.py`

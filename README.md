@@ -79,8 +79,9 @@ now-playing tunnel, and the module layout.
 | Source | Status |
 |---|---|
 | [GitHub Releases](../../releases/latest) | ✅ Signed APK, available now |
+| IzzyOnDroid | 🚧 Submission in progress — metadata at [`fastlane/`](fastlane/metadata/android/en-US/) |
 | Google Play | 🚧 Coming soon |
-| F-Droid | 🚧 Submission pending a tagged release — recipe ready at [`docs/fdroid/`](docs/fdroid/) |
+| F-Droid | 🚧 Recipe ready at [`docs/fdroid/`](docs/fdroid/) |
 
 Requires **Android 8.0 (API 26)** or newer, on the same Wi-Fi network as the
 Apple TV. Installing the GitHub release needs "allow installation from unknown
