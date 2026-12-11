@@ -89,9 +89,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -117,6 +119,7 @@ import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import android.os.SystemClock
 import android.view.SoundEffectConstants
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -1062,6 +1065,11 @@ private fun DPad(
     a11yActions: List<CustomAccessibilityAction>,
 ) {
     val feedback = rememberFeedback(hapticsEnabled, soundEnabled)
+    val currentFeedback by rememberUpdatedState(feedback)
+    val currentOnDirectionDown by rememberUpdatedState(onDirectionDown)
+    val currentOnDirectionUp by rememberUpdatedState(onDirectionUp)
+    val currentOnSelectDown by rememberUpdatedState(onSelectDown)
+    val currentOnSelectUp by rememberUpdatedState(onSelectUp)
     val scheme = MaterialTheme.colorScheme
     val c = Puck.colors
     val description = stringResource(R.string.cd_dpad)
@@ -1091,8 +1099,8 @@ private fun DPad(
                             else -> if (delta.y > 0) Button.DOWN else Button.UP
                         }
                         held = button
-                        feedback(HapticFeedbackType.LongPress)
-                        if (button == Button.SELECT) onSelectDown() else onDirectionDown(button)
+                        currentFeedback(HapticFeedbackType.LongPress)
+                        if (button == Button.SELECT) currentOnSelectDown() else currentOnDirectionDown(button)
                         try {
                             do {
                                 val event = awaitPointerEvent()
@@ -1100,7 +1108,7 @@ private fun DPad(
                             } while (event.changes.any { it.pressed })
                         } finally {
                             held = null
-                            if (button == Button.SELECT) onSelectUp() else onDirectionUp(button)
+                            if (button == Button.SELECT) currentOnSelectUp() else currentOnDirectionUp(button)
                         }
                     }
                 },
@@ -1184,6 +1192,14 @@ private fun TouchPad(
     a11yActions: List<CustomAccessibilityAction>,
 ) {
     val feedback = rememberFeedback(hapticsEnabled, soundEnabled)
+    val currentFeedback by rememberUpdatedState(feedback)
+    val currentSensitivity by rememberUpdatedState(sensitivity)
+    val currentOnDirectionDown by rememberUpdatedState(onDirectionDown)
+    val currentOnDirectionUp by rememberUpdatedState(onDirectionUp)
+    val currentOnSelect by rememberUpdatedState(onSelect)
+    val currentOnSelectDown by rememberUpdatedState(onSelectDown)
+    val currentOnSelectUp by rememberUpdatedState(onSelectUp)
+    val currentOnTouch by rememberUpdatedState(onTouch)
     val touchPadDescription = stringResource(R.string.touchpad_description)
     val scheme = MaterialTheme.colorScheme
     val puckColors = Puck.colors
@@ -1236,7 +1252,7 @@ private fun TouchPad(
                     val centreRadius = minOf(size.width, size.height) * 0.38f
 
                     fun direction(pos: Offset) {
-                        feedback(HapticFeedbackType.LongPress)
+                        currentFeedback(HapticFeedbackType.LongPress)
                         val dx = pos.x - size.width / 2f
                         val dy = pos.y - size.height / 2f
                         val button = if (abs(dx) > abs(dy)) {
@@ -1244,8 +1260,8 @@ private fun TouchPad(
                         } else {
                             if (dy > 0) Button.DOWN else Button.UP
                         }
-                        onDirectionDown(button)
-                        onDirectionUp(button)
+                        currentOnDirectionDown(button)
+                        currentOnDirectionUp(button)
                     }
 
                     awaitEachGesture {
@@ -1278,7 +1294,7 @@ private fun TouchPad(
                                     if (dy > 0) Button.DOWN else Button.UP
                                 }
                             }
-                            onDirectionDown(dir)
+                            currentOnDirectionDown(dir)
                             rimDirection = dir
                         }
 
@@ -1303,9 +1319,9 @@ private fun TouchPad(
                             // Unbounded: VirtualTrackpad wraps the virtual finger at
                             // the surface edges instead of clamping it there.
                             pad.move(
-                                fracX * 1000f * gain * HORIZONTAL_SENSITIVITY * sensitivity,
-                                fracY * 1000f * gain * VERTICAL_SENSITIVITY * sensitivity,
-                            ).forEach(onTouch)
+                                fracX * 1000f * gain * HORIZONTAL_SENSITIVITY * currentSensitivity,
+                                fracY * 1000f * gain * VERTICAL_SENSITIVITY * currentSensitivity,
+                            ).forEach(currentOnTouch)
                             lastPos = pos
                             lastTime = time
                             // Drawing only: the live finger dot and its short trail.
@@ -1329,7 +1345,7 @@ private fun TouchPad(
                             if (finished == null) {
                                 holdSelect = true
                                 centerPressed = true
-                                onSelectDown()
+                                currentOnSelectDown()
                                 while (true) {
                                     val event = awaitPointerEvent()
                                     val change = event.changes.firstOrNull { it.id == down.id } ?: break
@@ -1352,8 +1368,8 @@ private fun TouchPad(
                         }
 
                         if (drag) {
-                            if (rimDirection != null) onDirectionUp(rimDirection)
-                            pad.begin(commitDelta.x, commitDelta.y).forEach(onTouch)
+                            if (rimDirection != null) currentOnDirectionUp(rimDirection)
+                            pad.begin(commitDelta.x, commitDelta.y).forEach(currentOnTouch)
                             while (true) {
                                 val event = awaitPointerEvent()
                                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
@@ -1361,12 +1377,12 @@ private fun TouchPad(
                                 if (change.changedToUp()) break
                                 change.consume()
                             }
-                            pad.end().forEach(onTouch)
+                            pad.end().forEach(currentOnTouch)
                             touchPoint = null
                             touchTrail = emptyList()
                         } else {
                             when {
-                                holdSelect -> onSelectUp()
+                                holdSelect -> currentOnSelectUp()
                                 centreDown && tap -> {
                                     // Classify by the midpoint of the gesture:
                                     // a tap that drifts a little is still a
@@ -1377,10 +1393,10 @@ private fun TouchPad(
                                     )
                                     val dx = mid.x - size.width / 2f
                                     val dy = mid.y - size.height / 2f
-                                    if (hypot(dx, dy) < centreRadius) onSelect()
+                                    if (hypot(dx, dy) < centreRadius) currentOnSelect()
                                     else direction(mid)
                                 }
-                                else -> onDirectionUp(rimDirection ?: return@awaitEachGesture)
+                                else -> currentOnDirectionUp(rimDirection ?: return@awaitEachGesture)
                             }
                         }
                     }
@@ -1424,29 +1440,41 @@ fun Modifier.repeatOnHold(
     stepDelayMs: Long = 150,
     onPressedChange: (Boolean) -> Unit = {},
     onStep: () -> Unit,
-): Modifier = pointerInput(Unit) {
-    awaitEachGesture {
-        val down = awaitFirstDown(requireUnconsumed = false)
-        down.consume()
-        onPressedChange(true)
-        onStep()
-        var steps = 1
-        try {
-            while (true) {
-                val event = awaitPointerEvent()
-                val change = event.changes.firstOrNull() ?: break
-                val heldFor = (change.uptimeMillis - down.uptimeMillis - firstDelayMs)
-                    .coerceAtLeast(0L)
-                val target = 1 + (heldFor / stepDelayMs).toInt()
-                while (steps < target) {
-                    onStep()
-                    steps++
+): Modifier = composed {
+    val currentOnPressedChange by rememberUpdatedState(onPressedChange)
+    val currentOnStep by rememberUpdatedState(onStep)
+    this.pointerInput(firstDelayMs, stepDelayMs) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            down.consume()
+            currentOnPressedChange(true)
+            currentOnStep()
+            var nextFireAt = SystemClock.uptimeMillis() + firstDelayMs
+            try {
+                while (true) {
+                    val waitMs = (nextFireAt - SystemClock.uptimeMillis()).coerceAtLeast(1L)
+                    val event = withTimeoutOrNull(waitMs) { awaitPointerEvent() }
+                    if (event == null) {
+                        currentOnStep()
+                        val now = SystemClock.uptimeMillis()
+                        nextFireAt = if (nextFireAt + stepDelayMs > now) nextFireAt + stepDelayMs else now + stepDelayMs
+                    } else {
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) {
+                            change.consume()
+                            break
+                        }
+                        change.consume()
+                        val now = SystemClock.uptimeMillis()
+                        if (now >= nextFireAt) {
+                            currentOnStep()
+                            nextFireAt = if (nextFireAt + stepDelayMs > now) nextFireAt + stepDelayMs else now + stepDelayMs
+                        }
+                    }
                 }
-                if (!change.pressed) break
-                change.consume()
+            } finally {
+                currentOnPressedChange(false)
             }
-        } finally {
-            onPressedChange(false)
         }
     }
 }
