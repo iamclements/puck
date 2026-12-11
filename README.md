@@ -149,7 +149,7 @@ rather than a public issue.
 
 ## Building
 
-Requires **JDK 21** (Android Gradle Plugin does not support JDK 25) and the
+Requires **JDK 17 or 21** (Android Gradle Plugin does not support JDK 25) and the
 Android SDK with platform 36.
 
 ```bash

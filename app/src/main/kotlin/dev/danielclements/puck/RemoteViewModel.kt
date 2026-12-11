@@ -762,12 +762,7 @@ class RemoteViewModel(
                 // connecting to it yields "Connection refused". Rediscover
                 // first and fall back to what we knew if the scan turns up
                 // nothing.
-                device = store.applyDisplayName(
-                    runCatching {
-                        discovery.scan(REDISCOVERY_MS)
-                            .firstOrNull { it.credentialKey == known.credentialKey }
-                    }.getOrNull() ?: known,
-                )
+                device = rediscover(known) ?: known
                 opened = true
                 establish(device, credentials)
             }
