@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Adaptive icon background matching the store icon: #121316 charcoal base with
+  the subtle #2A2C31 radial lift behind the mark.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#121316"
+        android:pathData="M0,0 H108 V108 H0 Z" />
+    <path android:pathData="M0,0 H108 V108 H0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="54"
+                android:centerY="48.09"
+                android:gradientRadius="42.19">
+                <item android:offset="0" android:color="#D92A2C31" />
+                <item android:offset="1" android:color="#002A2C31" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>
