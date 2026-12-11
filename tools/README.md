@@ -19,7 +19,7 @@ python -m venv venv && ./venv/bin/pip install pyatv
 The committed vectors are the ones the test suite runs against; regenerate them
 only if you intend to review the diff.
 
-## Icons and store assets
+## Icons
 
 - `generate_icon.py` emits the adaptive-icon vector drawable and an equivalent
   SVG (`tools/icon_check.svg`). Android vector XML cannot be previewed directly,
@@ -28,13 +28,9 @@ only if you intend to review the diff.
   `tools/icon_preview.png` (requires Pillow).
 - `generate_app_icons.py` generates the bundled 5:3 vector drawables for Apple's
   built-in tvOS apps (`ic_app_*.xml`).
-- `generate_store_assets.py` builds the 512×512 store icon, 1024×500 feature
-  graphic, and ordered screenshots under `fastlane/metadata/android/en-US/images/`
-  from Puck's bundled fonts and `docs/screenshots/` (requires Pillow).
 
 ```bash
 python3 tools/generate_icon.py
-python3 tools/generate_store_assets.py
 ```
 
 ## Release tooling
