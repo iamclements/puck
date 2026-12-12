@@ -52,7 +52,7 @@ jobs:
       # CodeQL has to watch the compiler run, so nothing may come from a cache.
       - name: Set up Gradle
         if: matrix.language == 'java-kotlin'
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v5
         with:
           cache-disabled: true
 

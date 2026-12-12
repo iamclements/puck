@@ -36,7 +36,7 @@ jobs:
           java-version: '21'
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v5
 
       # One invocation, so Gradle configures once and runs independent tasks in
       # parallel. Conformance tests are the meaningful gate: they check the
@@ -68,7 +68,7 @@ jobs:
           java-version: '21'
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v5
 
       # The minified build is what ships; building it on every run catches R8
       # and resource-shrinking breakage before a release, not during one.
