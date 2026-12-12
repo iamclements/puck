@@ -59,7 +59,11 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 
 @Composable
-fun DeviceListScreen(state: UiState, vm: RemoteViewModel) {
+fun DeviceListScreen(
+    state: UiState,
+    vm: RemoteViewModel,
+    onRequestLocalNetwork: () -> Unit = {},
+) {
     var showAddDialog by remember { mutableStateOf(false) }
     if (showAddDialog) {
         AddAddressDialog(
@@ -106,6 +110,11 @@ fun DeviceListScreen(state: UiState, vm: RemoteViewModel) {
         }
 
         Spacer(Modifier.height(18.dp))
+
+        if (!state.localNetworkGranted) {
+            LocalNetworkBanner(onRequestLocalNetwork)
+            Spacer(Modifier.height(12.dp))
+        }
 
         state.error?.let { message ->
             ErrorBanner(message) { vm.dismissError() }
@@ -363,6 +372,36 @@ private fun EmptyState(modifier: Modifier = Modifier) {
             color = scheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 28.dp),
+        )
+    }
+}
+
+@Composable
+private fun LocalNetworkBanner(onAllow: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(scheme.errorContainer)
+            .padding(14.dp),
+    ) {
+        Text(
+            stringResource(R.string.local_net_off_title),
+            style = PuckText.rowTitle,
+            color = scheme.onErrorContainer,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            stringResource(R.string.local_net_off_desc),
+            style = PuckText.body,
+            color = scheme.onErrorContainer,
+        )
+        Spacer(Modifier.height(10.dp))
+        PuckPrimaryButton(
+            onClick = onAllow,
+            enabled = true,
+            text = stringResource(R.string.local_net_allow),
         )
     }
 }

@@ -3,8 +3,10 @@ package dev.danielclements.puck
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -40,7 +42,9 @@ class MainActivity : ComponentActivity() {
     // Registered unconditionally: the contract has to be in place before the
     // activity resumes, whether or not this build will ever ask.
     private val requestPermissions =
-        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            vm.setLocalNetworkGranted(hasLocalNetworkPermission())
+        }
 
     /** Drives the "why we ask" dialog shown ahead of the system prompts. */
     private var showPermissionExplainer by mutableStateOf(false)
@@ -49,8 +53,18 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         LocalNetwork.start(this)
-        showPermissionExplainer = neededPermissions().isNotEmpty() &&
-            !SettingsStore(this).permissionsExplained()
+        val settings = SettingsStore(this)
+        val localNetGranted = hasLocalNetworkPermission()
+        vm.setLocalNetworkGranted(localNetGranted)
+
+        val pending = neededPermissions()
+        showPermissionExplainer = pending.isNotEmpty() && !settings.permissionsExplained()
+        // If the explainer was dismissed on an earlier launch (e.g. skipping
+        // notifications) and local-network access still has not been requested,
+        // ask for local-network access directly — discovery cannot work without it.
+        if (!showPermissionExplainer && !localNetGranted && !settings.localNetworkRequested()) {
+            launchPermissions(listOf(LOCAL_NETWORK_PERMISSION))
+        }
         setContent {
             PuckTheme {
                 Surface(
@@ -60,17 +74,22 @@ class MainActivity : ComponentActivity() {
                     // Passed explicitly: the default `viewModel()` below would
                     // otherwise resolve its own instance via the activity's
                     // default factory, which knows nothing about directKey.
-                    AppRoot(vm)
+                    AppRoot(vm, onRequestLocalNetwork = ::requestLocalNetworkPermission)
                     if (showPermissionExplainer) {
                         PermissionExplainer(
                             onContinue = {
                                 showPermissionExplainer = false
-                                SettingsStore(this).setPermissionsExplained()
-                                requestPermissions.launch(neededPermissions().toTypedArray())
+                                settings.setPermissionsExplained()
+                                launchPermissions(neededPermissions())
                             },
                             onSkip = {
                                 showPermissionExplainer = false
-                                SettingsStore(this).setPermissionsExplained()
+                                settings.setPermissionsExplained()
+                                // Declining notifications must not also skip
+                                // local-network access, which the remote needs.
+                                if (!hasLocalNetworkPermission()) {
+                                    launchPermissions(listOf(LOCAL_NETWORK_PERMISSION))
+                                }
                             },
                         )
                     }
@@ -82,6 +101,11 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         vm.setForeground(true)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        vm.setLocalNetworkGranted(hasLocalNetworkPermission())
     }
 
     override fun onStop() {
@@ -114,19 +138,65 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
+     * Whether this Android build defines the local-network runtime permission
+     * (Android 17, or Android 16 previews/builds with Local Network Protection).
+     */
+    private fun localNetworkPermissionExists(): Boolean =
+        Build.VERSION.SDK_INT >= 36 && runCatching {
+            packageManager.getPermissionInfo(LOCAL_NETWORK_PERMISSION, 0)
+        }.isSuccess
+
+    private fun hasLocalNetworkPermission(): Boolean =
+        !localNetworkPermissionExists() ||
+            checkSelfPermission(LOCAL_NETWORK_PERMISSION) == PackageManager.PERMISSION_GRANTED
+
+    private fun launchPermissions(permissions: List<String>) {
+        if (permissions.isEmpty()) return
+        if (LOCAL_NETWORK_PERMISSION in permissions) {
+            SettingsStore(this).setLocalNetworkRequested()
+        }
+        requestPermissions.launch(permissions.toTypedArray())
+    }
+
+    /**
+     * Requests local-network access if Android will still show the dialog, or
+     * opens the app's system settings page if the user previously chose not to
+     * be asked again.
+     */
+    private fun requestLocalNetworkPermission() {
+        if (hasLocalNetworkPermission()) {
+            vm.setLocalNetworkGranted(true)
+            return
+        }
+        val settings = SettingsStore(this)
+        if (!settings.localNetworkRequested() ||
+            shouldShowRequestPermissionRationale(LOCAL_NETWORK_PERMISSION)
+        ) {
+            launchPermissions(listOf(LOCAL_NETWORK_PERMISSION))
+        } else {
+            runCatching {
+                startActivity(
+                    Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.fromParts("package", packageName, null),
+                    ),
+                )
+            }
+        }
+    }
+
+    /**
      * Runtime permissions this build can still ask for. Notifications are
      * needed from Android 13 or the media controls and keyboard prompt are
-     * posted and silently dropped; Android 17 adds a local-network permission
-     * for talking to devices on the Wi-Fi.
+     * posted and silently dropped; newer Android versions add a local-network
+     * permission (under Nearby devices) for talking to devices on the Wi-Fi.
      */
     private fun neededPermissions(): List<String> = buildList {
+        if (!hasLocalNetworkPermission()) add(LOCAL_NETWORK_PERMISSION)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
         ) add(Manifest.permission.POST_NOTIFICATIONS)
-        if (Build.VERSION.SDK_INT >= 37 &&
-            checkSelfPermission(LOCAL_NETWORK_PERMISSION) != PackageManager.PERMISSION_GRANTED
-        ) add(LOCAL_NETWORK_PERMISSION)
     }
 
     /**
@@ -150,15 +220,18 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun AppRoot(vm: RemoteViewModel = viewModel()) {
+private fun AppRoot(
+    vm: RemoteViewModel = viewModel(),
+    onRequestLocalNetwork: () -> Unit = {},
+) {
     val state by vm.state.collectAsState()
 
     Box(modifier = Modifier.fillMaxSize()) {
         when (val screen = state.screen) {
-            is Screen.DeviceList -> DeviceListScreen(state, vm)
+            is Screen.DeviceList -> DeviceListScreen(state, vm, onRequestLocalNetwork)
             is Screen.PinEntry -> PinEntryScreen(screen.device, state, vm)
             is Screen.Remote -> RemoteScreen(screen.device, state, vm)
-            is Screen.Settings -> SettingsScreen(state, vm)
+            is Screen.Settings -> SettingsScreen(state, vm, onRequestLocalNetwork)
             is Screen.ManageDevices -> ManageDevicesScreen(state, vm)
         }
         state.rejectedPairing?.let { device ->

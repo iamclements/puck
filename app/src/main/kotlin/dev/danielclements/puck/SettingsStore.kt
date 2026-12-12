@@ -81,6 +81,11 @@ class SettingsStore(context: Context) {
 
     fun setPermissionsExplained() = prefs.edit().putBoolean(KEY_PERMS_EXPLAINED, true).apply()
 
+    /** Whether the runtime local-network prompt has already been launched once. */
+    fun localNetworkRequested(): Boolean = prefs.getBoolean(KEY_LOCAL_NET_REQUESTED, false)
+
+    fun setLocalNetworkRequested() = prefs.edit().putBoolean(KEY_LOCAL_NET_REQUESTED, true).apply()
+
     fun setControlsSide(value: ControlsSide) =
         prefs.edit().putString(KEY_CONTROLS_SIDE, value.name).apply()
 
@@ -95,5 +100,6 @@ class SettingsStore(context: Context) {
         private const val KEY_UNLOCK_TO_TYPE = "unlock_to_type"
         private const val KEY_PAD_HINT_SEEN = "pad_hint_seen"
         private const val KEY_PERMS_EXPLAINED = "permissions_explained"
+        private const val KEY_LOCAL_NET_REQUESTED = "local_network_requested"
     }
 }

@@ -40,6 +40,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -65,7 +66,11 @@ import androidx.compose.ui.unit.dp
 import androidx.activity.compose.BackHandler
 
 @Composable
-fun SettingsScreen(state: UiState, vm: RemoteViewModel) {
+fun SettingsScreen(
+    state: UiState,
+    vm: RemoteViewModel,
+    onRequestLocalNetwork: () -> Unit = {},
+) {
     BackHandler { vm.closeSettings() }
     val scheme = MaterialTheme.colorScheme
     val c = Puck.colors
@@ -283,6 +288,14 @@ fun SettingsScreen(state: UiState, vm: RemoteViewModel) {
                 .padding(6.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
+            if (!state.localNetworkGranted) {
+                LinkRow(
+                    icon = Icons.Default.Wifi,
+                    title = stringResource(R.string.local_net_off_title),
+                    subtitle = stringResource(R.string.local_net_off_desc),
+                    onClick = onRequestLocalNetwork,
+                )
+            }
             if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
                 LinkRow(
                     icon = Icons.Default.Notifications,

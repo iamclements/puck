@@ -30,8 +30,12 @@ object UpdateCheck {
         "com.android.vending",
         "org.fdroid.fdroid",
         "org.fdroid.basic",
-        "com.machiavelli.fdroid",
+        "org.fdroid.classic",
+        "com.machiav3lli.fdroid",
         "com.looker.droidify",
+        "com.aurora.adroid",
+        "dev.imranr.obtainium",
+        "dev.imranr.obtainium.fdroid",
     )
 
     fun isOfferedFor(installer: String?): Boolean = installer !in storeInstallers

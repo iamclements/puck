@@ -1,7 +1,7 @@
 # Puck widgets — engineering spec
 
 There are two home-screen widgets (**Room**, **Rooms**) plus two
-surfaces that aren't widgets (**Quick Settings tile**, **pinned shortcuts**). The visual
+surfaces that aren't widgets (**Quick Settings tiles**, **dynamic launcher shortcuts**). The visual
 reference is the **Widgets** page of the Puck design canvas: every size, light and dark,
 bright and dark wallpaper, dynamic and brand colour, the edge states, a 2× anatomy with tap
 targets, and launcher stress tests.
@@ -214,8 +214,7 @@ from backup.
 * Never disable it while instances exist, because that breaks them.
 * Re-enable it when the second TV is paired.
 
-**Config** (optional): choose which rooms appear and in what order. By default, all paired
-TVs ordered by last use.
+**Ordering:** all paired TVs ordered by last use (no configuration activity).
 
 ### 3.1 Breakpoints
 
@@ -228,8 +227,8 @@ Cols = how many keys fit across. Rows = 1 if h < 150, otherwise 2.
 
 * Rooms fill the keys in order.
 * If there's a free slot, the **last** slot is "Add TV".
-* If there are more rooms than slots, show the first *n* in configured order. Show no
-  overflow indicator; the config sets which rooms show.
+* If there are more rooms than slots, show the first *n* most recently used. Show no
+  overflow indicator.
 
 ### 3.2 Layout
 
@@ -285,11 +284,9 @@ Cols = how many keys fit across. Rows = 1 if h < 150, otherwise 2.
   * Label = the TV's name, with a subtitle on API 29+.
   * Tap opens that TV's remote. Long-press chooses which TV the tile is pinned to.
   * The icon is the remote glyph.
-* **Pinned shortcuts:**
-  * `ShortcutManager.requestPinShortcut` from the device list ("Add to home screen") and
-    from the app drawer's long-press ("Add [App] on Bedroom to home screen").
-  * Publish dynamic shortcuts for the top 3 rooms, so they show on the launcher icon's
-    long-press.
+* **Dynamic launcher shortcuts (`AppShortcuts`):**
+  * Publishes dynamic shortcuts for the 2 most recently used Apple TVs, shown on a
+    long-press of the launcher icon.
 
 ---
 

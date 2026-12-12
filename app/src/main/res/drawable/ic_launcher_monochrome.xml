@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Flat single-colour silhouette for Android 13+ themed icons. Same symmetric
+  x = 54 geometry as ic_launcher_foreground without the colour disc accent.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M51.59,31.00 H56.41 A6.69,6.69 0 0 1 63.09,37.69 V70.31 A6.69,6.69 0 0 1 56.41,77.00 H51.59 A6.69,6.69 0 0 1 44.91,70.31 V37.69 A6.69,6.69 0 0 1 51.59,31.00 Z M47.31,40.09 a6.69,6.69 0 1 0 13.37,0 a6.69,6.69 0 1 0 -13.37,0 Z M48.12,52.13 a1.87,1.87 0 1 0 3.74,0 a1.87,1.87 0 1 0 -3.74,0 Z M56.14,52.13 a1.87,1.87 0 1 0 3.74,0 a1.87,1.87 0 1 0 -3.74,0 Z M48.12,58.55 a1.87,1.87 0 1 0 3.74,0 a1.87,1.87 0 1 0 -3.74,0 Z M48.12,64.97 a1.87,1.87 0 1 0 3.74,0 a1.87,1.87 0 1 0 -3.74,0 Z M58.01,56.67 H58.01 A1.87,1.87 0 0 1 59.88,58.55 V64.97 A1.87,1.87 0 0 1 58.01,66.84 H58.01 A1.87,1.87 0 0 1 56.14,64.97 V58.55 A1.87,1.87 0 0 1 58.01,56.67 Z" />
+</vector>

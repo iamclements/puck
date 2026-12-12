@@ -61,10 +61,15 @@ feature branch ──PR──▶ dev ──(test the dev APK on a phone)──PR
 ## Distribution channels
 
 - **GitHub Releases:** automatic, above.
+- **IzzyOnDroid:** pulls the signed APK directly from tagged GitHub Releases
+  (`vX.Y.Z`) and reads the store title, descriptions, changelogs, icon, feature
+  graphic and screenshots from `fastlane/metadata/android/en-US/`.
 - **F-Droid:** builds from the tag on its own servers; nothing to upload. The
-  recipe's `UpdateCheckMode` only matches `vX.Y.Z`, so `dev-N` pre-releases are
-  never picked up. Bump `CurrentVersion`/`CurrentVersionCode` in the recipe if
-  you maintain it by hand.
+  recipe's `UpdateCheckMode` only matches `vX.Y.Z` (with `AutoUpdateMode:
+  Version v%v`), so `dev-N` pre-releases are never picked up. Store text and
+  graphics come from `fastlane/metadata/android/en-US/`. Bump
+  `CurrentVersion`/`CurrentVersionCode` in `docs/fdroid/` if you keep the local
+  draft in sync by hand.
 - **Google Play:** set the repository **variable** `PLAY_UPLOAD=true` and the
   **secret** `PLAY_SERVICE_ACCOUNT_JSON` (a Play Console service account with
   release permission). Each release then uploads the AAB to the **internal**

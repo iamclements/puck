@@ -96,6 +96,8 @@ data class UiState(
     /** A TV that refused its saved pairing, while the user is asked what to do. */
     val rejectedPairing: AppleTvDevice? = null,
     val update: UpdateStatus = UpdateStatus.Idle,
+    /** False only on Android versions enforcing ACCESS_LOCAL_NETWORK when not yet granted. */
+    val localNetworkGranted: Boolean = true,
     val pairedKeys: Set<String> = emptySet(),
     val settings: AppSettings = AppSettings(),
     /** Every paired device, for the Manage Devices screen — unlike [devices], not tied to a live scan. */
@@ -336,6 +338,18 @@ class RemoteViewModel(
     fun setForeground(visible: Boolean) {
         foreground.value = visible
         if (visible && _state.value.suspended) link.submit { reconnect(null) }
+    }
+
+    /**
+     * Reflects whether Android currently allows local-network access. When
+     * permission flips from denied to granted on the device list, re-scan
+     * right away so Apple TVs appear without making the user tap Scan again.
+     */
+    fun setLocalNetworkGranted(granted: Boolean) {
+        val previous = _state.value.localNetworkGranted
+        if (previous == granted) return
+        _state.update { it.copy(localNetworkGranted = granted) }
+        if (granted && _state.value.screen is Screen.DeviceList) scan()
     }
 
     /**
@@ -762,12 +776,7 @@ class RemoteViewModel(
                 // connecting to it yields "Connection refused". Rediscover
                 // first and fall back to what we knew if the scan turns up
                 // nothing.
-                device = store.applyDisplayName(
-                    runCatching {
-                        discovery.scan(REDISCOVERY_MS)
-                            .firstOrNull { it.credentialKey == known.credentialKey }
-                    }.getOrNull() ?: known,
-                )
+                device = rediscover(known) ?: known
                 opened = true
                 establish(device, credentials)
             }

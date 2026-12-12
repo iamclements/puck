@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -21,10 +23,12 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.ErrorOutline
@@ -73,105 +77,113 @@ fun PinEntryScreen(device: AppleTvDevice, state: UiState, vm: RemoteViewModel) {
         modifier = Modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
+            .imePadding()
             .padding(horizontal = 24.dp)
-            .padding(top = 48.dp, bottom = 28.dp),
+            .padding(bottom = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // The TV glyph: four dots, two lit, in a recessed well with a raised
-        // bezel — a static echo of the code shown on the actual TV screen.
-        Box(
+        Column(
             modifier = Modifier
-                .width(176.dp)
-                .height(112.dp)
-                .clip(RoundedCornerShape(22.dp))
-                .background(c.well)
-                .border(6.dp, c.raised, RoundedCornerShape(22.dp)),
-            contentAlignment = Alignment.Center,
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(top = 48.dp, bottom = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                repeat(4) { i ->
-                    Box(
-                        Modifier
-                            .size(12.dp)
-                            .clip(CircleShape)
-                            .background(scheme.primary.copy(alpha = if (i < 2) 1f else 0.35f)),
-                    )
-                }
-            }
+            // The TV glyph: four dots, two lit, in a recessed well with a raised
+            // bezel — a static echo of the code shown on the actual TV screen.
             Box(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .offset(y = 14.dp)
-                    .size(56.dp, 6.dp)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(c.raised),
-            )
-        }
-
-        Spacer(Modifier.height(28.dp))
-
-        Text(
-            if (forAirPlay) stringResource(R.string.pin_enable_now_playing) else stringResource(R.string.pin_pair_with, device.name),
-            style = PuckText.screenTitleLarge,
-            color = scheme.onBackground,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(10.dp))
-        Text(
-            if (forAirPlay) stringResource(R.string.pin_airplay_hint) else stringResource(R.string.pin_hint),
-            style = PuckText.body,
-            color = scheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
-
-        Spacer(Modifier.height(28.dp))
-
-        Text(stringResource(R.string.pin_code_label), style = PuckText.label, color = scheme.onSurfaceVariant)
-        Spacer(Modifier.height(12.dp))
-
-        Box {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                repeat(4) { i ->
-                    PinCell(
-                        char = pin.getOrNull(i),
-                        active = i == pin.length,
-                        error = state.error != null,
-                    )
-                }
-            }
-            // The one real text field driving the cells above, for IME and
-            // accessibility — invisible but present and focused.
-            BasicTextField(
-                value = pin,
-                onValueChange = { input ->
-                    val next = input.filter { it.isDigit() }.take(4)
-                    // The fourth digit sends it: the code on the TV expires quickly.
-                    val completed = next.length == 4 && next != pin
-                    pin = next
-                    if (completed && !state.busy) vm.submitPin(device, next)
-                },
                 modifier = Modifier
-                    .matchParentSize()
-                    .alpha(0f)
-                    .focusRequester(focusRequester),
-                textStyle = LocalTextStyle.current,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-            )
-        }
+                    .width(176.dp)
+                    .height(112.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(c.well)
+                    .border(6.dp, c.raised, RoundedCornerShape(22.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    repeat(4) { i ->
+                        Box(
+                            Modifier
+                                .size(12.dp)
+                                .clip(CircleShape)
+                                .background(scheme.primary.copy(alpha = if (i < 2) 1f else 0.35f)),
+                        )
+                    }
+                }
+                Box(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .offset(y = 14.dp)
+                        .size(56.dp, 6.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(c.raised),
+                )
+            }
 
-        Spacer(Modifier.height(10.dp))
-        Box(Modifier.height(22.dp), contentAlignment = Alignment.Center) {
-            state.error?.let { message ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = scheme.error, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(message, style = PuckText.body.copy(fontWeight = FontWeight.SemiBold), color = scheme.error)
+            Spacer(Modifier.height(28.dp))
+
+            Text(
+                if (forAirPlay) stringResource(R.string.pin_enable_now_playing) else stringResource(R.string.pin_pair_with, device.name),
+                style = PuckText.screenTitleLarge,
+                color = scheme.onBackground,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                if (forAirPlay) stringResource(R.string.pin_airplay_hint) else stringResource(R.string.pin_hint),
+                style = PuckText.body,
+                color = scheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+
+            Spacer(Modifier.height(28.dp))
+
+            Text(stringResource(R.string.pin_code_label), style = PuckText.label, color = scheme.onSurfaceVariant)
+            Spacer(Modifier.height(12.dp))
+
+            Box {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    repeat(4) { i ->
+                        PinCell(
+                            char = pin.getOrNull(i),
+                            active = i == pin.length,
+                            error = state.error != null,
+                        )
+                    }
+                }
+                // The one real text field driving the cells above, for IME and
+                // accessibility — invisible but present and focused.
+                BasicTextField(
+                    value = pin,
+                    onValueChange = { input ->
+                        val next = input.filter { it.isDigit() }.take(4)
+                        // The fourth digit sends it: the code on the TV expires quickly.
+                        val completed = next.length == 4 && next != pin
+                        pin = next
+                        if (completed && !state.busy) vm.submitPin(device, next)
+                    },
+                    modifier = Modifier
+                        .matchParentSize()
+                        .alpha(0f)
+                        .focusRequester(focusRequester),
+                    textStyle = LocalTextStyle.current,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                )
+            }
+
+            Spacer(Modifier.height(10.dp))
+            Box(Modifier.heightIn(min = 22.dp), contentAlignment = Alignment.Center) {
+                state.error?.let { message ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = scheme.error, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(message, style = PuckText.body.copy(fontWeight = FontWeight.SemiBold), color = scheme.error)
+                    }
                 }
             }
         }
-
-        Spacer(Modifier.weight(1f))
 
         Row(
             modifier = Modifier

@@ -50,6 +50,13 @@ class UpdateCheckTest {
     @Test fun storeInstallsAreLeftToTheStore() {
         assertFalse(UpdateCheck.isOfferedFor("com.android.vending"))
         assertFalse(UpdateCheck.isOfferedFor("org.fdroid.fdroid"))
+        assertFalse(UpdateCheck.isOfferedFor("org.fdroid.basic"))
+        assertFalse(UpdateCheck.isOfferedFor("org.fdroid.classic"))
+        assertFalse(UpdateCheck.isOfferedFor("com.machiav3lli.fdroid"))
+        assertFalse(UpdateCheck.isOfferedFor("com.looker.droidify"))
+        assertFalse(UpdateCheck.isOfferedFor("com.aurora.adroid"))
+        assertFalse(UpdateCheck.isOfferedFor("dev.imranr.obtainium"))
+        assertFalse(UpdateCheck.isOfferedFor("dev.imranr.obtainium.fdroid"))
         assertTrue(UpdateCheck.isOfferedFor("com.android.chrome"))
         assertTrue(UpdateCheck.isOfferedFor(null)) // adb, or unknown
     }
