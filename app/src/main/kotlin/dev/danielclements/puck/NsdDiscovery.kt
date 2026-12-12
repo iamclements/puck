@@ -4,16 +4,14 @@ import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
-import androidx.annotation.RequiresApi
+import android.util.Log
 import dev.atvremote.protocol.discovery.AppleTvDevice
 import dev.atvremote.protocol.discovery.COMPANION_SERVICE_TYPE
 import dev.atvremote.protocol.discovery.DeviceDiscovery
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
@@ -23,17 +21,17 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.net.Inet4Address
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.resume
 
 /**
  * Service discovery backed by Android's NsdManager.
  *
- * Services are resolved as soon as they are discovered so devices appear while
- * the scan is still running. On API 34+, resolution uses
- * [NsdManager.registerServiceInfoCallback] concurrently; on older versions,
- * `resolveService` calls are serialized through a shared lock to avoid
- * `FAILURE_ALREADY_ACTIVE`.
+ * Services are resolved as soon as they are found so devices appear while the
+ * scan is still running. `resolveService` calls are serialized through a shared
+ * lock to avoid `FAILURE_ALREADY_ACTIVE` when scans overlap, and we stay on
+ * `resolveService` rather than `registerServiceInfoCallback` because the latter
+ * rejects the leading-dot `serviceType` from `onServiceFound` and delivers
+ * incremental updates before TXT records (`rpMd`, `rpMRtID`) arrive.
  */
 class NsdDiscovery(context: Context) : DeviceDiscovery {
 
@@ -41,6 +39,7 @@ class NsdDiscovery(context: Context) : DeviceDiscovery {
         .getSystemService(Context.NSD_SERVICE) as NsdManager
 
     private companion object {
+        const val TAG = "atv"
         const val RESOLVE_TIMEOUT_MS = 3000L
         val resolving = Mutex()
     }
@@ -69,6 +68,7 @@ class NsdDiscovery(context: Context) : DeviceDiscovery {
                 override fun onServiceLost(serviceInfo: NsdServiceInfo) = Unit
                 override fun onDiscoveryStopped(serviceType: String) = Unit
                 override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
+                    Log.w(TAG, "NSD start discovery failed (code=$errorCode)")
                     discovered.close()
                     discoveryFailed.complete(Unit)
                 }
@@ -76,23 +76,18 @@ class NsdDiscovery(context: Context) : DeviceDiscovery {
             }
 
             val resolver = launch {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                    coroutineScope {
-                        for (info in discovered) {
-                            launch {
-                                resolveWithTimeout(info)?.let { device ->
-                                    results.add(device)
-                                    onResolved(device)
-                                }
-                            }
-                        }
+                for (info in discovered) {
+                    // The lock covers other scans too: a connection looking for
+                    // its TV again can run while the device list is scanning.
+                    val device = resolving.withLock {
+                        withTimeoutOrNull(RESOLVE_TIMEOUT_MS) { resolve(info) }
                     }
-                } else {
-                    for (info in discovered) {
-                        resolveWithTimeout(info)?.let { device ->
-                            results.add(device)
-                            onResolved(device)
-                        }
+                    if (device != null) {
+                        results.add(device)
+                        onResolved(device)
+                    } else {
+                        // Allow a later announcement (e.g. another interface) to retry.
+                        info.serviceName?.let(seen::remove)
                     }
                 }
             }
@@ -109,89 +104,36 @@ class NsdDiscovery(context: Context) : DeviceDiscovery {
             synchronized(results) { results.toList() }
         }
 
-    private suspend fun resolveWithTimeout(info: NsdServiceInfo): AppleTvDevice? =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            withTimeoutOrNull(RESOLVE_TIMEOUT_MS) { resolveModern(info) }
-        } else {
-            // The lock covers other scans too: a connection looking for its TV
-            // again can run while the device list is still scanning.
-            resolving.withLock { withTimeoutOrNull(RESOLVE_TIMEOUT_MS) { resolveLegacy(info) } }
-        }
-
-    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-    private suspend fun resolveModern(info: NsdServiceInfo): AppleTvDevice? {
-        val registered = AtomicReference<NsdManager.ServiceInfoCallback?>(null)
-        fun unregister() {
-            registered.getAndSet(null)?.let { cb ->
-                runCatching { nsd.unregisterServiceInfoCallback(cb) }
-            }
-        }
-        return try {
-            suspendCancellableCoroutine { cont: CancellableContinuation<AppleTvDevice?> ->
-                if (!cont.isActive) return@suspendCancellableCoroutine
-                val callback = object : NsdManager.ServiceInfoCallback {
-                    override fun onServiceInfoCallbackRegistrationFailed(errorCode: Int) {
-                        registered.set(null)
-                        if (cont.isActive) cont.resume(null)
-                    }
-
-                    override fun onServiceUpdated(serviceInfo: NsdServiceInfo) {
-                        val host = bestAddress(serviceInfo) ?: return
-                        if (serviceInfo.port <= 0) return
-                        unregister()
-                        if (cont.isActive) cont.resume(serviceInfo.toDevice(host))
-                    }
-
-                    override fun onServiceLost() {
-                        unregister()
-                        if (cont.isActive) cont.resume(null)
-                    }
-
-                    override fun onServiceInfoCallbackUnregistered() = Unit
-                }
-                try {
-                    registered.set(callback)
-                    nsd.registerServiceInfoCallback(info, Dispatchers.IO.asExecutor(), callback)
-                } catch (_: Exception) {
-                    registered.set(null)
-                    if (cont.isActive) cont.resume(null)
-                    return@suspendCancellableCoroutine
-                }
-                cont.invokeOnCancellation { unregister() }
-            }
-        } finally {
-            unregister()
-        }
-    }
-
     @Suppress("DEPRECATION")
-    private suspend fun resolveLegacy(info: NsdServiceInfo): AppleTvDevice? =
+    private suspend fun resolve(info: NsdServiceInfo): AppleTvDevice? =
         suspendCancellableCoroutine { cont: CancellableContinuation<AppleTvDevice?> ->
             if (!cont.isActive) return@suspendCancellableCoroutine
             try {
                 nsd.resolveService(info, object : NsdManager.ResolveListener {
                     override fun onResolveFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
+                        Log.w(TAG, "NSD resolve failed for ${serviceInfo.serviceName} (code=$errorCode)")
                         if (cont.isActive) cont.resume(null)
                     }
 
                     override fun onServiceResolved(serviceInfo: NsdServiceInfo) {
                         if (!cont.isActive) return
                         val host = bestAddress(serviceInfo)
-                        cont.resume(host?.let { serviceInfo.toDevice(it) })
+                        cont.resume(
+                            if (host == null) null else AppleTvDevice(
+                                name = serviceInfo.serviceName,
+                                address = host,
+                                port = serviceInfo.port,
+                                model = serviceInfo.txt("rpMd"),
+                                identifier = serviceInfo.txt("rpMRtID"),
+                            )
+                        )
                     }
                 })
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.w(TAG, "NSD resolve threw for ${info.serviceName}", e)
                 if (cont.isActive) cont.resume(null)
             }
         }
-
-    private fun NsdServiceInfo.toDevice(host: String) = AppleTvDevice(
-        name = serviceName,
-        address = host,
-        port = port,
-        model = txt("rpMd"),
-        identifier = txt("rpMRtID"),
-    )
 
     /**
      * An Apple TV advertises IPv4 and IPv6 (including link-local fe80::
