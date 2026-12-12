@@ -221,9 +221,12 @@
     <string name="notif_channel_nowplaying_desc">Controls for what the Apple TV is playing</string>
 
     <string name="perm_title">Before you start</string>
-    <string name="perm_body">Puck would like to show notifications so you get media controls and a reply box for typing on your TV, even from the lock screen. On newer Android versions it may also ask to find devices on your local network, which is how it reaches your Apple TV. Nothing leaves your Wi-Fi.</string>
+    <string name="perm_body">Puck would like to show notifications so you get media controls and a reply box for typing on your TV, even from the lock screen. Notifications are optional; on newer Android versions Puck will still ask for Nearby devices / local network access so it can reach your Apple TV on your Wi-Fi.</string>
     <string name="perm_continue">Continue</string>
     <string name="perm_skip">Not now</string>
+    <string name="local_net_off_title">Local network access is off</string>
+    <string name="local_net_off_desc">Allow Nearby devices so Puck can find and control Apple TVs on your Wi-Fi.</string>
+    <string name="local_net_allow">Allow local network access</string>
     <string name="settings_notifications_off">Notifications are off</string>
     <string name="settings_notifications_off_desc">Turn them on for media controls and the lock-screen keyboard.</string>
     <string name="other_device">Other device</string>
